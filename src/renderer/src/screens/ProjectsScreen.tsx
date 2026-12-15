@@ -9,6 +9,56 @@ interface Props {
   onNew: () => void;
 }
 
+function ProjectRow(props: { project: Project; onOpen: () => void; onDeleted: () => void }) {
+  const { project, onOpen, onDeleted } = props;
+  const { t } = useTranslation();
+  const [status, setStatus] = useState<'idle' | 'confirm' | 'deleting' | 'error'>('idle');
+
+  if (status === 'idle') {
+    return (
+      <li>
+        <button type="button" className="project" onClick={onOpen}>
+          {project.name}
+        </button>
+        <button
+          type="button"
+          className="quiet"
+          aria-label={`${t('projects.delete')} ${project.name}`}
+          onClick={() => setStatus('confirm')}
+        >
+          {t('projects.delete')}
+        </button>
+      </li>
+    );
+  }
+  return (
+    <li className="confirm">
+      <p role={status === 'error' ? 'alert' : undefined}>
+        {status === 'error'
+          ? t('projects.deleteError')
+          : t('projects.deleteConfirm', { name: project.name })}
+      </p>
+      <button type="button" className="quiet" autoFocus onClick={() => setStatus('idle')}>
+        {t('projects.deleteNo')}
+      </button>
+      <button
+        type="button"
+        className="danger"
+        disabled={status === 'deleting'}
+        onClick={() => {
+          setStatus('deleting');
+          window.api.deleteProject(project.id).then(onDeleted, (error: unknown) => {
+            console.error(error);
+            setStatus('error');
+          });
+        }}
+      >
+        {t('projects.deleteYes')}
+      </button>
+    </li>
+  );
+}
+
 export function ProjectsScreen({ onOpen, onNew }: Props) {
   const { t } = useTranslation();
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -38,11 +88,17 @@ export function ProjectsScreen({ onOpen, onNew }: Props) {
       {state.status === 'ready' && (
         <ul className="project-list">
           {state.projects.map((project) => (
-            <li key={project.id}>
-              <button type="button" onClick={() => onOpen(project)}>
-                {project.name}
-              </button>
-            </li>
+            <ProjectRow
+              key={project.id}
+              project={project}
+              onOpen={() => onOpen(project)}
+              onDeleted={() =>
+                setState({
+                  status: 'ready',
+                  projects: state.projects.filter(({ id }) => id !== project.id),
+                })
+              }
+            />
           ))}
         </ul>
       )}

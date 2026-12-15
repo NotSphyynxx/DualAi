@@ -55,6 +55,9 @@ export const projectSchema = z.object({
     )
     .nullable()
     .default(null),
+  sound: z
+    .object({ music: idSchema.nullable(), voice: idSchema.nullable() })
+    .default({ music: null, voice: null }),
 }) satisfies z.ZodType<Project>;
 
 /**
@@ -104,6 +107,7 @@ export class ProjectStore {
       plan: null,
       clips: {},
       edit: null,
+      sound: { music: null, voice: null },
     });
   }
 

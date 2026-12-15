@@ -12,43 +12,8 @@ export const SECURE_WEB_PREFERENCES = {
   webviewTag: false,
 } as const satisfies WebPreferences;
 
-/** Hosts that may open a new window inside the app. Everything else uses the system browser. */
-export const POPUP_HOSTS: ReadonlySet<string> = new Set([
-  'accounts.google.com',
-  'claude.ai',
-  'gemini.google.com',
-  'appleid.apple.com',
-]);
-
-/**
- * Hosts a pane may navigate to in place. Slightly wider than POPUP_HOSTS because Google's
- * sign-in hops through these before returning to the site.
- */
-export const NAVIGATION_HOSTS: ReadonlySet<string> = new Set([
-  ...POPUP_HOSTS,
-  'accounts.google.co.ma',
-  'accounts.google.fr',
-  'accounts.youtube.com',
-  'consent.google.com',
-  'gds.google.com',
-  'myaccount.google.com',
-]);
-
 function parse(url: string): URL | null {
   return URL.canParse(url) ? new URL(url) : null;
-}
-
-/** Exact host match over https on the default port, with no embedded credentials. */
-export function isAllowedHost(url: string, hosts: ReadonlySet<string>): boolean {
-  const parsed = parse(url);
-  return (
-    parsed !== null &&
-    parsed.protocol === 'https:' &&
-    parsed.port === '' &&
-    parsed.username === '' &&
-    parsed.password === '' &&
-    hosts.has(parsed.hostname)
-  );
 }
 
 /** Only these schemes are handed to the OS; others (file:, smb:, ms-*:) can launch programs. */
@@ -64,20 +29,9 @@ export function isSameOrigin(url: string, base: string): boolean {
   return a !== null && b !== null && a.protocol === b.protocol && a.host === b.host;
 }
 
-/** Turns Electron's user agent into the plain Chrome one (drops the app and Electron tokens). */
-export function toChromeUserAgent(userAgent: string): string {
-  return userAgent
-    .replace(/(\(KHTML, like Gecko\)) .*?(Chrome\/)/, '$1 $2')
-    .replace(/ Electron\/\S+/, '');
-}
-
-const ALLOWED_PERMISSIONS: ReadonlySet<string> = new Set([
-  'clipboard-sanitized-write', // "Copy" buttons
-  'fullscreen', // video playback
-]);
-
+/** The UI needs only its "Copy" buttons and full-screen video. */
 export function isAllowedPermission(permission: string): boolean {
-  return ALLOWED_PERMISSIONS.has(permission);
+  return permission === 'clipboard-sanitized-write' || permission === 'fullscreen';
 }
 
 export const UI_CSP = [

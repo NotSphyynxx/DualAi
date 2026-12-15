@@ -3,34 +3,49 @@ import { useTranslation } from 'react-i18next';
 import type { MediaItem, Project } from '../../../shared/ipc';
 import { useMediaUrl } from '../studio/media';
 
-/** Text that can be dragged into an AI pane, or copied. */
+/** Text that can be dragged into Claude or Gemini, copied, or adjusted first. */
 export function MessageCard({ label, text }: { label: string; text: string | null }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const [edited, setEdited] = useState<string | null>(null);
+  const value = edited ?? text ?? '';
   return (
-    <div
-      className="drag-card"
-      draggable={text !== null}
-      onDragStart={(event) => {
-        event.dataTransfer.setData('text/plain', text ?? '');
-        event.dataTransfer.effectAllowed = 'copy';
-      }}
-    >
-      <span className="grip" aria-hidden="true" />
-      <span className="drag-label">{label}</span>
-      <button
-        type="button"
-        disabled={text === null}
-        onClick={() =>
-          void navigator.clipboard.writeText(text ?? '').then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          })
-        }
+    <>
+      <div
+        className="drag-card"
+        draggable={text !== null}
+        onDragStart={(event) => {
+          event.dataTransfer.setData('text/plain', value);
+          event.dataTransfer.effectAllowed = 'copy';
+        }}
       >
-        {copied ? t('studio.copied') : t('studio.copy')}
-      </button>
-    </div>
+        <span className="grip" aria-hidden="true" />
+        <span className="drag-label">{label}</span>
+        <button
+          type="button"
+          disabled={text === null}
+          onClick={() =>
+            void navigator.clipboard.writeText(value).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            })
+          }
+        >
+          {copied ? t('studio.copied') : t('studio.copy')}
+        </button>
+      </div>
+      {text !== null && (
+        <details>
+          <summary>{t('studio.editMessageText')}</summary>
+          <textarea
+            rows={8}
+            aria-label={label}
+            value={value}
+            onChange={(event) => setEdited(event.target.value)}
+          />
+        </details>
+      )}
+    </>
   );
 }
 
@@ -39,7 +54,7 @@ function Thumbnail({ project, media }: { project: Project; media: MediaItem }) {
   return url ? <img src={url} alt="" draggable={false} /> : <span className="thumbnail-loading" />;
 }
 
-/** Image files that can be dragged, together, into an AI pane. */
+/** Image files that can be dragged, together, into Claude or Gemini. */
 export function FilesCard(props: { label: string; project: Project; files: MediaItem[] }) {
   const { label, project, files } = props;
   return (

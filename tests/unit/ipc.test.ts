@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ipcPayloads } from '../../src/main/ipcSchemas';
 import { resolveUiFile } from '../../src/main/uiPath';
-import { IPC, PANE_LAYOUTS } from '../../src/shared/ipc';
+import { IPC, WINDOW_MODES } from '../../src/shared/ipc';
 
 describe('IPC payload validation', () => {
   it('has a schema for every channel and nothing else', () => {
     expect(Object.keys(ipcPayloads).sort()).toEqual(Object.values(IPC).sort());
   });
 
-  it.each(PANE_LAYOUTS)('accepts layout %s', (layout) => {
-    expect(ipcPayloads[IPC.setLayout].parse(layout)).toBe(layout);
+  it.each(WINDOW_MODES)('accepts window mode %s', (mode) => {
+    expect(ipcPayloads[IPC.setWindowMode].parse(mode)).toBe(mode);
   });
 
-  it.each([undefined, null, 'full', 1, { layout: 'split' }, ['split']])(
-    'rejects layout %j',
-    (layout) => {
-      expect(ipcPayloads[IPC.setLayout].safeParse(layout).success).toBe(false);
+  it.each([undefined, null, 'full', 1, { mode: 'wide' }, ['wide']])(
+    'rejects window mode %j',
+    (mode) => {
+      expect(ipcPayloads[IPC.setWindowMode].safeParse(mode).success).toBe(false);
     },
   );
 

@@ -27,7 +27,7 @@ function Pane({ name, connect }: { name: 'claude' | 'gemini'; connect: boolean }
   const { t } = useTranslation();
   return (
     <div className={`mock-pane ${name}`}>
-      <b>{t(`topBar.${name}`)}</b>
+      <b>{t(`assistants.${name}`)}</b>
       {connect ? (
         <span className="mock-connect">{t('tutorial.connect')}</span>
       ) : (
@@ -45,8 +45,8 @@ export function Scene({ id }: { id: SceneId }) {
     return (
       <div className="scene team" aria-hidden="true">
         <span className="actor you">{t('tutorial.you')}</span>
-        <span className="actor claude">{t('topBar.claude')}</span>
-        <span className="actor gemini">{t('topBar.gemini')}</span>
+        <span className="actor claude">{t('assistants.claude')}</span>
+        <span className="actor gemini">{t('assistants.gemini')}</span>
         <span className="actor video">{t('tutorial.video')}</span>
       </div>
     );

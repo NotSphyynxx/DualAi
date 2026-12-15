@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ClaudeStep, Project } from '../../../shared/ipc';
 import { FilesCard, MessageCard } from '../components/DragCards';
+import { AssistantButton } from './AssistantButton';
 import { addStills } from './media';
 
 interface Props {
@@ -53,6 +54,7 @@ export function ClaudeStepView({ step, project, onChange }: Props) {
   const isEdit = step === 'edit';
   return (
     <>
+      <AssistantButton provider="claude" />
       <ol className="todo">
         {(prompt !== null || !isEdit) && files.length > 0 && (
           <li className={answer ? '' : 'glow'}>

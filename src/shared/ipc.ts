@@ -1,20 +1,23 @@
 /**
  * Contract between the React UI and the main process.
- * Types and constants only: the sandboxed preload bundles this file, so keep it free of imports.
+ * Types and constants only: the sandboxed preload bundles this file, so keep it free of runtime imports.
  * Runtime validation lives in src/main/ipcSchemas.ts.
  */
+import type { Templates } from './templates';
+
 export const PROVIDER_IDS = ['claude', 'gemini'] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
-export const PANE_LAYOUTS = ['claude', 'split', 'gemini', 'hidden'] as const;
-export type PaneLayout = (typeof PANE_LAYOUTS)[number];
+/** wide: the app alone. docked: a narrow column beside Claude's or Gemini's Chrome window. */
+export const WINDOW_MODES = ['wide', 'docked'] as const;
+export type WindowMode = (typeof WINDOW_MODES)[number];
 
-/** Height in px of the UI's top bar, and width of its side panel. Panes fill the rest. */
-export const TOP_BAR_HEIGHT = 56;
-export const PANEL_WIDTH = 380;
-
-export const MEDIA_KINDS = ['image', 'video', 'still', 'final'] as const;
+export const MEDIA_KINDS = ['image', 'video', 'still', 'final', 'music', 'voice'] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
+
+/** What the user is adding a file as. */
+export const MEDIA_ROLES = ['photo', 'clip', 'still', 'music', 'voice'] as const;
+export type MediaRole = (typeof MEDIA_ROLES)[number];
 
 export interface MediaItem {
   id: string;
@@ -65,6 +68,13 @@ export interface Project {
   /** Shot id -> media id of its clip. */
   clips: Record<string, string>;
   edit: Cut[] | null;
+  /** Media ids. */
+  sound: { music: string | null; voice: string | null };
+}
+
+export interface TemplateSettings {
+  templates: Templates;
+  defaults: Templates;
 }
 
 /** The two moments when Claude's answer is brought back into the app. */
@@ -75,19 +85,25 @@ export type SubmitResult = { ok: true; project: Project } | { ok: false };
 
 /** The complete allowlist of UI -> main channels. */
 export const IPC = {
-  getLayout: 'panes:get-layout',
-  setLayout: 'panes:set-layout',
+  setWindowMode: 'window:set-mode',
+  openAssistant: 'assistants:open',
   listProjects: 'projects:list',
   createProject: 'projects:create',
+  updateBrief: 'projects:update-brief',
+  deleteProject: 'projects:delete',
   addMedia: 'media:add',
+  removeMedia: 'media:remove',
   readMedia: 'media:read',
   startDrag: 'media:start-drag',
   showInFolder: 'media:show-in-folder',
   clearClip: 'clips:clear',
   setCapture: 'capture:set',
   getPrompt: 'studio:get-prompt',
+  getClipPrompt: 'studio:get-clip-prompt',
   submitAnswer: 'studio:submit-answer',
   renderVideo: 'studio:render',
+  getTemplates: 'settings:get-templates',
+  saveTemplates: 'settings:save-templates',
 } as const;
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];
 
@@ -96,26 +112,34 @@ export const PROJECT_CHANGED = 'projects:changed';
 
 /** What the UI sees as `window.api`. */
 export interface DualAiApi {
-  getLayout(): Promise<PaneLayout>;
-  setLayout(layout: PaneLayout): Promise<PaneLayout>;
+  setWindowMode(mode: WindowMode): Promise<void>;
+  /**
+   * Opens the assistant beside the app. auto: skip it if it was the last one opened.
+   * Returns the browser's name, or null if the system's default browser was used.
+   */
+  openAssistant(input: { provider: ProviderId; auto: boolean }): Promise<string | null>;
   listProjects(): Promise<Project[]>;
   createProject(input: { name: string; description: string }): Promise<Project>;
-  /** shotId: also use this video as the shot's clip. */
+  updateBrief(input: { projectId: string; name: string; description: string }): Promise<Project>;
+  deleteProject(projectId: string): Promise<void>;
+  /** shotId: the shot a clip belongs to; null for any other role. */
   addMedia(input: {
     projectId: string;
     name: string;
     bytes: Uint8Array;
-    still: boolean;
+    role: MediaRole;
     shotId: string | null;
   }): Promise<Project>;
+  removeMedia(input: { projectId: string; mediaId: string }): Promise<Project>;
   readMedia(input: { projectId: string; mediaId: string }): Promise<Uint8Array>;
-  /** Call from a dragstart handler to drag real files, e.g. into an AI pane. */
+  /** Call from a dragstart handler to drag real files, e.g. into Claude. */
   startDrag(input: { projectId: string; mediaIds: string[] }): Promise<void>;
   showInFolder(input: { projectId: string; mediaId: string }): Promise<void>;
   clearClip(input: { projectId: string; shotId: string }): Promise<Project>;
-  /** The project that receives files downloaded in the panes; null for none. */
+  /** The project that receives videos arriving in the Downloads folder; null for none. */
   setCapture(projectId: string | null): Promise<void>;
   getPrompt(input: { projectId: string; step: ClaudeStep }): Promise<string>;
+  getClipPrompt(input: { projectId: string; shotId: string }): Promise<string>;
   submitAnswer(input: {
     projectId: string;
     step: ClaudeStep;
@@ -123,5 +147,7 @@ export interface DualAiApi {
   }): Promise<SubmitResult>;
   /** captions: one transparent 1080x1920 PNG per cut, or null for no caption. */
   renderVideo(input: { projectId: string; captions: (Uint8Array | null)[] }): Promise<Project>;
+  getTemplates(): Promise<TemplateSettings>;
+  saveTemplates(templates: Templates): Promise<TemplateSettings>;
   onProjectChanged(listener: (project: Project) => void): () => void;
 }

@@ -1,16 +1,27 @@
 import { useState, type ReactNode } from 'react';
 
+const ACCEPTED = {
+  image: 'image/jpeg,image/png,image/webp',
+  video: 'video/mp4,video/quicktime,video/webm',
+  audio: '.mp3,.m4a,.aac,.wav,.ogg,.opus',
+} as const;
+
 interface Props {
-  accept: 'image' | 'video';
+  accept: keyof typeof ACCEPTED;
   onFile: (file: File) => void;
   children: ReactNode;
 }
 
-/** Accepts a dropped file (from the computer or from a pane) or a click to choose one. */
+/** Accepts a dropped file (from the computer or from the browser) or a click to choose one. */
 export function DropZone({ accept, onFile, children }: Props) {
   const [over, setOver] = useState(false);
   const take = (files: FileList | null) => {
-    const file = [...(files ?? [])].find((item) => item.type.startsWith(`${accept}/`));
+    const file = [...(files ?? [])].find(
+      ({ name, type }) =>
+        type.startsWith(`${accept}/`) ||
+        // Some systems don't know the type of WhatsApp voice notes.
+        (accept === 'audio' && name.toLowerCase().endsWith('.opus')),
+    );
     if (file) onFile(file);
   };
   return (
@@ -30,11 +41,7 @@ export function DropZone({ accept, onFile, children }: Props) {
     >
       <input
         type="file"
-        accept={
-          accept === 'image'
-            ? 'image/jpeg,image/png,image/webp'
-            : 'video/mp4,video/quicktime,video/webm'
-        }
+        accept={ACCEPTED[accept]}
         onChange={(event) => {
           take(event.target.files);
           event.target.value = '';

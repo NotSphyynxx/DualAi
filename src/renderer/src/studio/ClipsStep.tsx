@@ -1,13 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Project } from '../../../shared/ipc';
 import { FilesCard, MessageCard } from '../components/DragCards';
 import { DropZone } from '../components/DropZone';
+import { AssistantButton } from './AssistantButton';
 import { fileBytes, useMediaUrl } from './media';
 
 function ClipPreview({ project, mediaId }: { project: Project; mediaId: string }) {
   const url = useMediaUrl(project, mediaId);
   return url && <video src={url} controls />;
+}
+
+function ClipMessage({ projectId, shotId }: { projectId: string; shotId: string }) {
+  const { t } = useTranslation();
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => {
+    window.api.getClipPrompt({ projectId, shotId }).then(setText, console.error);
+  }, [projectId, shotId]);
+  return <MessageCard label={t('studio.clipMessage')} text={text} />;
 }
 
 interface Props {
@@ -22,6 +32,12 @@ export function ClipsStep({ project, onChange }: Props) {
   const photos = project.media.filter(({ kind }) => kind === 'image');
   const active = shots.find((shot) => !project.clips[shot.id]);
 
+  // Videos saved by the browser are picked up only while this step is open.
+  useEffect(() => {
+    void window.api.setCapture(project.id);
+    return () => void window.api.setCapture(null);
+  }, [project.id]);
+
   const run = (request: Promise<Project>) => {
     setFailed(false);
     request.then(onChange, (error: unknown) => {
@@ -34,12 +50,13 @@ export function ClipsStep({ project, onChange }: Props) {
       projectId: project.id,
       name: file.name,
       bytes: await fileBytes(file),
-      still: false,
+      role: 'clip',
       shotId,
     });
 
   return (
     <>
+      <AssistantButton provider="gemini" />
       {failed && <p role="alert">{t('studio.error')}</p>}
       <ol className="shots">
         {shots.map((shot, index) => {
@@ -72,7 +89,7 @@ export function ClipsStep({ project, onChange }: Props) {
                   )}
                   <li className="glow">
                     <p>{t('studio.dragMessageGemini')}</p>
-                    <MessageCard label={t('studio.clipMessage')} text={shot.geminiPrompt} />
+                    <ClipMessage key={shot.id} projectId={project.id} shotId={shot.id} />
                   </li>
                   <li>
                     <p>{t('studio.downloadClip')}</p>

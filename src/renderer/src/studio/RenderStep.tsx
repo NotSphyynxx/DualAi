@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Project } from '../../../shared/ipc';
 import { captionImages } from './captions';
 import { useMediaUrl } from './media';
+import { SoundOptions } from './SoundOptions';
 
 function FinalVideo({ project, mediaId }: { project: Project; mediaId: string }) {
   const { t } = useTranslation();
@@ -48,6 +49,7 @@ export function RenderStep({ project, onChange }: Props) {
     <>
       {final && <FinalVideo key={final.id} project={project} mediaId={final.id} />}
       {!final && <p>{t('studio.editReady', { count: cuts.length })}</p>}
+      <SoundOptions project={project} onChange={onChange} />
       {status === 'error' && <p role="alert">{t('studio.renderError')}</p>}
       {status === 'rendering' ? (
         <p role="status" className="working">
