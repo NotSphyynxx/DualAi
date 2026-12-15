@@ -14,7 +14,7 @@ export const TEMPLATE_VARIABLES: Record<
 > = {
   plan: { required: ['product', 'description'], optional: [] },
   clip: { required: ['prompt'], optional: ['product', 'description'] },
-  edit: { required: ['clips'], optional: ['product', 'description', 'hook', 'script'] },
+  edit: { required: ['clips'], optional: ['product', 'description', 'hook', 'script', 'sound'] },
 };
 
 /** Variables that must be added, and ones the app doesn't know. Both empty means valid. */

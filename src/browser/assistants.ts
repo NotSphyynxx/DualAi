@@ -1,5 +1,12 @@
 import type { AssistantId } from '../core/types';
-import { isSignedInPage, prepareInPage, type PageFile, type PrepareResult } from './composer';
+import {
+  isSignedInPage,
+  readInPage,
+  sendInPage,
+  type PageFile,
+  type PageState,
+  type SendResult,
+} from './composer';
 
 const SITES: Record<AssistantId, string> = {
   claude: 'https://claude.ai/new',
@@ -14,16 +21,33 @@ async function ownTab(id: AssistantId): Promise<chrome.tabs.Tab | null> {
   return typeof saved === 'number' ? chrome.tabs.get(saved).catch(() => null) : null;
 }
 
-/** Shows the assistant's tab, opening it if needed. fresh: start a new conversation. */
-export async function showAssistant(id: AssistantId, { fresh = false } = {}): Promise<number> {
+/** The address of a conversation that can be opened again later, or null. */
+export async function conversationUrl(tabId: number): Promise<string | null> {
+  const { url } = await chrome.tabs.get(tabId);
+  return url && /^https:\/\/(claude\.ai\/chat|gemini\.google\.com\/app)\/[\w-]+/.test(url)
+    ? url
+    : null;
+}
+
+/** Shows the assistant's tab, opening it if needed. conversation: the one to go back to. */
+export async function showAssistant(
+  id: AssistantId,
+  conversation?: string | null,
+): Promise<number> {
+  const url = conversation ?? SITES[id];
   const existing = await ownTab(id);
   if (existing?.id !== undefined) {
-    await chrome.tabs.update(existing.id, { active: true, ...(fresh && { url: SITES[id] }) });
+    // null asks for a new conversation; undefined stays where the tab is.
+    const move = conversation !== undefined && !existing.url?.startsWith(url);
+    const restart = conversation === null;
+    await chrome.tabs.update(existing.id, { active: true, ...((move || restart) && { url }) });
+    await loaded(existing.id);
     return existing.id;
   }
-  const { id: tabId } = await chrome.tabs.create({ url: SITES[id], active: true });
+  const { id: tabId } = await chrome.tabs.create({ url, active: true });
   if (tabId === undefined) throw new Error('Could not open a tab');
   await chrome.storage.session.set({ [key(id)]: tabId });
+  await loaded(tabId);
   return tabId;
 }
 
@@ -64,13 +88,16 @@ async function toPageFile({ name, blob }: { name: string; blob: Blob }): Promise
   return { name, type: blob.type, base64: btoa(binary) };
 }
 
-/** Puts a message in the assistant's message box, ready for the user to send. */
-export async function prepareMessage(
+export async function sendMessage(
   tabId: number,
   text: string,
   files: readonly { name: string; blob: Blob }[],
-): Promise<PrepareResult> {
-  await loaded(tabId);
+): Promise<SendResult> {
   const pageFiles = await Promise.all(files.map(toPageFile));
-  return (await run(tabId, prepareInPage, [text, pageFiles, 8000])) ?? 'signin';
+  const wait = { box: 8000, upload: 60_000 };
+  return (await run(tabId, sendInPage, [text, pageFiles, wait])) ?? 'signin';
 }
+
+/** null when the tab is closed or on another site. */
+export const readAssistant = (tabId: number): Promise<PageState | null> =>
+  run(tabId, readInPage, []);

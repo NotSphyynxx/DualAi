@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Project } from '../../core/types';
 import { DropZone } from '../components/DropZone';
-import { projects, studio } from '../services';
-import { addSound, useMediaUrl } from './media';
+import { studio } from '../services';
+import { useMediaUrl } from './media';
 
 interface Props {
   project: Project;
@@ -27,80 +27,42 @@ function Track({ project, mediaId, onChange }: Props & { mediaId: string }) {
   );
 }
 
-/** Warns when the voice-over is longer than the video, since its end would be lost. */
-function VoiceLength({ project, mediaId }: { project: Project; mediaId: string }) {
-  const { t } = useTranslation();
-  const [voice, setVoice] = useState(0);
-  useEffect(() => {
-    const measure = async () => {
-      const context = new AudioContext();
-      try {
-        const data = await (await projects.readMedia(mediaId)).arrayBuffer();
-        setVoice((await context.decodeAudioData(data)).duration);
-      } finally {
-        await context.close();
-      }
-    };
-    measure().catch(console.error);
-  }, [mediaId]);
-
-  const video = (project.edit ?? []).reduce((sum, cut) => sum + cut.end - cut.start, 0);
-  if (voice <= video + 0.5) return null;
-  return (
-    <p role="alert">
-      {t('studio.voiceLong', { voice: Math.ceil(voice), video: Math.round(video) })}
-    </p>
-  );
-}
-
-/** Optional voice-over and music, mixed in by the render. */
+/** Optional voice-over and music. Claude fits the edit to them and sets their level. */
 export function SoundOptions({ project, onChange }: Props) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
-  const { music, voice } = project.sound;
 
-  const add = async (role: 'music' | 'voice', file: File) => {
+  const add = (role: 'music' | 'voice', file: File) => {
     setFailed(false);
-    try {
-      onChange(await addSound(project.id, role, file));
-    } catch (error) {
-      console.error(error);
-      setFailed(true);
-    }
+    studio
+      .addMedia(project.id, { name: file.name, blob: file }, role)
+      .then(onChange, (error: unknown) => {
+        console.error(error);
+        setFailed(true);
+      });
   };
 
   return (
     <section className="sound" aria-label={t('studio.sound')}>
-      <div>
-        <h2>{t('studio.voice')}</h2>
-        {voice ? (
-          <>
-            <Track key={voice} project={project} mediaId={voice} onChange={onChange} />
-            <VoiceLength key={`length-${voice}`} project={project} mediaId={voice} />
-          </>
-        ) : (
-          <>
-            <p className="hint">{t('studio.voiceHint')}</p>
-            <blockquote dir="auto">{project.plan?.script}</blockquote>
-            <DropZone accept="audio" onFile={(file) => void add('voice', file)}>
-              {t('studio.voiceFile')}
-            </DropZone>
-          </>
-        )}
-      </div>
-      <div>
-        <h2>{t('studio.music')}</h2>
-        {music ? (
-          <Track key={music} project={project} mediaId={music} onChange={onChange} />
-        ) : (
-          <>
-            <DropZone accept="audio" onFile={(file) => void add('music', file)}>
-              {t('studio.musicFile')}
-            </DropZone>
-            <p className="hint">{t('studio.musicHint')}</p>
-          </>
-        )}
-      </div>
+      {(['voice', 'music'] as const).map((role) => {
+        const mediaId = project.sound[role];
+        return (
+          <div key={role}>
+            <h2>{t(`studio.${role}`)}</h2>
+            {mediaId ? (
+              <Track key={mediaId} project={project} mediaId={mediaId} onChange={onChange} />
+            ) : (
+              <>
+                <p className="hint">{t(`studio.${role}Hint`)}</p>
+                {role === 'voice' && <blockquote dir="auto">{project.plan?.script}</blockquote>}
+                <DropZone accept="audio" onFile={(file) => add(role, file)}>
+                  {t(`studio.${role}File`)}
+                </DropZone>
+              </>
+            )}
+          </div>
+        );
+      })}
       {failed && <p role="alert">{t('studio.error')}</p>}
     </section>
   );

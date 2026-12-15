@@ -25,64 +25,58 @@
     "descriptionPlaceholder": "Pour qui, le prix, la livraison, l’ambiance…",
     "photo": "Photos du produit",
     "photoDrop": "Déposez une photo ici, ou cliquez pour la choisir",
-    "create": "Commencer",
+    "create": "Créer ma vidéo",
     "cancel": "Annuler",
     "error": "L’enregistrement a échoué. Réessayez.",
     "editTitle": "Modifier la demande",
     "photoMore": "Ajouter une photo",
     "photoRemove": "Retirer {{name}}",
     "save": "Enregistrer",
-    "planHint": "Claude a déjà écrit cette pub. Après vos changements, rouvrez l’étape 1 pour lui renvoyer le message."
+    "planHint": "Pour utiliser vos changements, cliquez ensuite sur « Tout refaire »."
   },
   "studio": {
-    "steps": {
-      "plan": "Claude écrit la pub",
-      "clips": "Gemini filme",
-      "edit": "Claude fait le montage",
-      "render": "Votre vidéo"
-    },
-    "copy": "Copier",
-    "copied": "Copié",
-    "pastePlaceholder": "Réponse de Claude",
-    "submit": "Valider la réponse",
-    "badAnswer": "Cette réponse est incomplète. Attendez que Claude ait fini, puis copiez toute sa réponse.",
-    "error": "Une erreur est survenue. Réessayez.",
-    "shot": "Clip {{number}} sur {{total}}",
-    "downloadClip": "Téléchargez la vidéo dans Gemini : elle arrive ici toute seule",
-    "dropClip": "Ou déposez la vidéo ici",
-    "redo": "Refaire",
-    "editReady_one": "Le montage est prêt : {{count}} coupe.",
-    "editReady_other": "Le montage est prêt : {{count}} coupes.",
-    "render": "Créer la vidéo",
-    "rendering": "Création de la vidéo… Gardez ce panneau ouvert.",
-    "renderError": "La vidéo n’a pas pu être créée. Réessayez, ou refaites le montage.",
-    "renderAgain": "Créer à nouveau",
+    "shot": "Clip {{number}}",
+    "redo": "Refaire ce clip",
     "editBrief": "Modifier la demande",
-    "open": "Ouvrir {{assistant}}",
-    "editMessageText": "Voir ou modifier le message",
+    "restart": "Tout refaire",
+    "plan": "La pub",
+    "team": "Ce que fait l’équipe",
+    "result": "Votre vidéo",
+    "save": "Enregistrer la vidéo",
+    "change": "Que faut-il changer ?",
+    "changePlaceholder": "Ex. : un début plus rapide, le prix plus gros…",
+    "askClaude": "Demander à Claude",
+    "soundChanged": "J’ai changé la voix ou la musique : adapte le rythme et le niveau du son.",
     "sound": "Le son",
     "voice": "Votre voix",
-    "voiceHint": "Enregistrez ce texte avec votre téléphone, puis ajoutez le fichier :",
-    "voiceLong": "Votre voix dure {{voice}} s, mais la vidéo {{video}} s : la fin sera coupée. Ajoutez un enregistrement plus court.",
+    "voiceHint": "Facultatif. Enregistrez ce texte avec votre téléphone, puis ajoutez le fichier :",
     "voiceFile": "Déposez votre voix ici, ou cliquez pour choisir le fichier",
     "music": "Musique",
+    "musicHint": "Facultatif. Utilisez une musique que vous avez le droit de diffuser.",
     "musicFile": "Déposez une musique ici, ou cliquez pour la choisir",
-    "musicHint": "Utilisez une musique que vous avez le droit de diffuser.",
     "removeSound": "Retirer",
-    "prepare": {
-      "preparing": "Préparation du message pour {{assistant}}…",
-      "ready": "Le message est prêt dans {{assistant}}. Vérifiez-le, puis cliquez sur Envoyer.",
-      "signin": "Connectez-vous à {{assistant}} dans l’onglet ouvert. Le message arrivera tout seul.",
-      "noFiles": "Le message est prêt dans {{assistant}}, mais pas les photos. Ajoutez-les à la main, puis envoyez.",
-      "error": "Le message n’a pas pu être préparé. Réessayez."
+    "error": "Une erreur est survenue. Réessayez.",
+    "phase": {
+      "signin": "{{assistant}} attend quelque chose de vous : connectez-vous dans l’onglet ouvert, et le travail continuera tout seul.",
+      "byHand": "Le message est écrit dans {{assistant}}, mais il n’est pas parti. Vérifiez les photos, puis cliquez sur Envoyer."
     },
-    "prepareAgain": "Remettre le message",
-    "messageFor": "Message pour {{assistant}}",
-    "copyAnswer": "Quand Claude a fini, cliquez sur « Copier » dans sa réponse, puis ici :",
-    "takeAnswer": "Récupérer la réponse",
-    "pasteInstead": "Coller la réponse à la main",
-    "missedClip": "La vidéo est téléchargée, mais elle n’est pas arrivée ici. Déposez-la dans la case ci-dessous.",
-    "save": "Enregistrer la vidéo"
+    "keepOpen": "Tout se fait tout seul. Gardez ce panneau et l’onglet ouverts.",
+    "pause": "Mettre en pause",
+    "resume": "Continuer",
+    "retry": "Réessayer",
+    "nextJob": "En pause. Ensuite : {{job}}",
+    "problems": {
+      "noAnswer": "{{assistant}} ne répond pas. Regardez son onglet : vous avez peut-être atteint une limite.",
+      "badAnswer": "La réponse de {{assistant}} est inutilisable, même après une deuxième demande.",
+      "noVideo": "Gemini n’a pas fait de vidéo. Votre compte a peut-être atteint sa limite du jour.",
+      "closed": "L’onglet de {{assistant}} a été fermé.",
+      "failed": "Une erreur est survenue. Réessayez."
+    },
+    "byHand": "Faire cette étape à la main",
+    "dropClip": "Déposez la vidéo de ce clip ici",
+    "pasteAnswer": "Collez ici la réponse de Claude",
+    "submit": "Utiliser cette réponse",
+    "unusable": "Cela ne peut pas être utilisé. Vérifiez, puis réessayez."
   },
   "tutorial": {
     "label": "Tutoriel",
@@ -97,14 +91,15 @@
     "connect": "Connexion",
     "tokens": {
       "brief": "Mon idée",
-      "message": "Message",
-      "answer": "Réponse",
-      "clip": "Clip"
+      "message": "Idée",
+      "answer": "Montage",
+      "clip": "Clips",
+      "scenes": "Scènes"
     },
     "slides": {
       "welcome": {
         "title": "Votre équipe de tournage",
-        "text": "Claude écrit et monte. Gemini filme. Dual AI prépare leurs messages et crée la vidéo."
+        "text": "Vous donnez l’idée. Claude et Gemini font la pub ensemble, tout seuls."
       },
       "connect": {
         "title": "Connectez-vous une seule fois",
@@ -112,27 +107,27 @@
       },
       "brief": {
         "title": "Dites ce que vous vendez",
-        "text": "Écrivez votre idée et ajoutez des photos du produit."
+        "text": "Écrivez votre idée, ajoutez des photos du produit, puis cliquez sur « Créer ma vidéo »."
       },
       "toClaude": {
-        "title": "Le message est déjà écrit",
-        "text": "Dual AI le met dans Claude avec vos photos. Vous cliquez juste sur Envoyer."
+        "title": "Claude écrit la pub",
+        "text": "Dual AI lui envoie votre idée et vos photos. Vous n’avez rien à faire."
       },
       "fromClaude": {
-        "title": "Récupérez sa réponse",
-        "text": "Cliquez sur « Copier » dans la réponse de Claude, puis sur « Récupérer la réponse »."
+        "title": "Claude fait le montage",
+        "text": "Il choisit les coupes, les mouvements, les titres animés et le son, puis regarde le résultat et le corrige."
       },
       "toGemini": {
-        "title": "Gemini filme chaque clip",
-        "text": "Là aussi, tout est prêt. Cliquez sur Envoyer et attendez la vidéo."
+        "title": "Gemini filme",
+        "text": "Il reçoit les scènes de Claude et tourne chaque clip."
       },
       "fromGemini": {
-        "title": "Téléchargez, c’est tout",
-        "text": "Téléchargez la vidéo dans Gemini. Le clip se range tout seul au bon endroit."
+        "title": "Claude vérifie",
+        "text": "Il regarde les clips. Si un clip est raté, Gemini le refait."
       },
       "final": {
         "title": "Votre pub est prête",
-        "text": "Claude prépare le montage. Ajoutez votre voix ou une musique, puis créez la vidéo. Suivez toujours les cartes qui brillent !"
+        "text": "Un détail à changer ? Écrivez-le, et Claude refait le montage. Si une carte brille, c’est à vous !"
       }
     }
   },
@@ -153,7 +148,8 @@
       "prompt": "la scène décrite par Claude",
       "clips": "la liste des clips",
       "hook": "l’accroche de Claude",
-      "script": "le script de Claude"
+      "script": "le script de Claude",
+      "sound": "le son disponible"
     },
     "formatNote": "Le format de réponse nécessaire est ajouté automatiquement.",
     "missing": "Il manque {{names}}",
@@ -168,7 +164,16 @@
     "text": "Utilisez vos comptes habituels. Si vous êtes déjà connecté dans Chrome, il n’y a rien à faire.",
     "open": "Ouvrir {{assistant}}",
     "done": "✓ Connecté",
-    "later": "Plus tard",
-    "continue": "Continuer"
+    "notice": "Dual AI envoie les messages et lit les réponses à votre place, dans les onglets qu’il ouvre. Les règles de Claude et de Gemini limitent ce type d’automatisation : votre compte pourrait être limité ou suspendu. Vous pouvez mettre en pause à tout moment.",
+    "agree": "J’ai compris, continuer"
+  },
+  "jobs": {
+    "plan": "Claude écrit la pub",
+    "film": "Gemini filme le clip {{number}} sur {{total}}",
+    "review": "Claude regarde les clips",
+    "edit": "Claude fait le montage",
+    "render": "Création de la vidéo",
+    "check": "Claude vérifie la vidéo",
+    "revise": "Claude fait vos changements"
   }
 }

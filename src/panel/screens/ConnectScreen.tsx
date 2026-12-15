@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { isSignedIn, showAssistant } from '../../browser/assistants';
 import { ASSISTANT_IDS, type AssistantId } from '../../core/types';
 
-/** Shown once, after the tutorial: sign in to both before the first video. */
-export function ConnectScreen({ onDone }: { onDone: () => void }) {
+/** Shown once, before the first video: sign in to both, and agree to what the autopilot does. */
+export function ConnectScreen({ onAgree }: { onAgree: () => void }) {
   const { t } = useTranslation();
   const [connected, setConnected] = useState<Record<AssistantId, boolean>>({
     claude: false,
@@ -46,8 +46,9 @@ export function ConnectScreen({ onDone }: { onDone: () => void }) {
           </li>
         ))}
       </ul>
-      <button type="button" className={next ? 'quiet' : 'primary glow'} onClick={onDone}>
-        {t(next ? 'connect.later' : 'connect.continue')}
+      <p className="notice">{t('connect.notice')}</p>
+      <button type="button" className={next ? 'primary' : 'primary glow'} onClick={onAgree}>
+        {t('connect.agree')}
       </button>
     </>
   );

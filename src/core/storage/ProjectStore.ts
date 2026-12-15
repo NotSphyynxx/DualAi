@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { MEDIA_KINDS, MOTIONS, TRANSITIONS, type Project } from '../types';
+import { editSchema } from '../edit';
+import { ASSISTANT_IDS, MEDIA_KINDS, type Project } from '../types';
 import { request, transaction } from './database';
 
 const idSchema = z.uuid();
@@ -28,18 +29,13 @@ export const projectSchema = z.object({
     })
     .nullable(),
   clips: z.record(z.string(), idSchema),
-  edit: z
-    .array(
-      z.object({
-        shotId: z.string(),
-        start: z.number(),
-        end: z.number(),
-        motion: z.enum(MOTIONS),
-        transition: z.enum(TRANSITIONS),
-        caption: z.string(),
-      }),
-    )
-    .nullable(),
+  reviewed: z.boolean().default(false),
+  // An edit saved by an older version is simply made again.
+  edit: editSchema.nullable().catch(null),
+  checked: z.boolean().default(false),
+  request: z.string().max(2000).default(''),
+  notes: z.array(z.object({ from: z.enum(ASSISTANT_IDS), text: z.string() })).default([]),
+  chats: z.partialRecord(z.enum(ASSISTANT_IDS), z.url({ protocol: /^https$/ })).default({}),
   sound: z.object({ music: idSchema.nullable(), voice: idSchema.nullable() }),
 }) satisfies z.ZodType<Project>;
 
@@ -86,7 +82,12 @@ export class ProjectStore {
       media: [],
       plan: null,
       clips: {},
+      reviewed: false,
       edit: null,
+      checked: false,
+      request: '',
+      notes: [],
+      chats: {},
       sound: { music: null, voice: null },
     } satisfies Project);
     await transaction(await this.database, 'readwrite', ({ projects }) =>

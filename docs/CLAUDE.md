@@ -3,9 +3,12 @@
 Chrome extension for Moroccan e-commerce owners (non-technical; the UI must stay CapCut-simple) to
 make short 9:16 product ad videos. Claude and Gemini work through their real web apps, not their APIs:
 
-- **Claude** = director/writer: hooks, Darija script, shot list, Gemini prompts, edit plan
-- **Gemini** = camera crew: generates the clips
-- **Dual AI** = producer: prepares messages, stores projects, renders the video in Chrome
+- **Claude** = director, editor and motion designer: script, shots, clip review, the whole edit
+- **Gemini** = camera crew: films the clips
+- **Dual AI** = producer: carries the work between them and renders exactly what Claude designed
+
+The user gives an idea and photos, clicks once, and gets a video. They can then ask for changes in
+their own words.
 
 No API keys, no server. See [ARCHITECTURE.md](ARCHITECTURE.md) for the diagram.
 
@@ -33,17 +36,20 @@ Two desktop versions came first (in git history) and don't work for these users:
 An extension runs where the user is already signed in. Don't copy cookies out of Chrome, and don't
 disguise an embedded browser: both put users' accounts at risk.
 
-## What the extension may do on the AI sites
+## What the extension does on the AI sites
 
-**It fills the message box. The user presses send, copies Claude's answer and downloads Gemini's
-clips.** Anthropic's consumer terms forbid automated use of claude.ai, and a user's account is at
-stake, so never add automatic sending or reading of answers without asking the owner.
+It sends messages, reads answers and fetches clips by itself. **The owner chose this in December 2026**
+after being told that Anthropic's consumer terms restrict automated use of claude.ai, and that
+accounts could be limited. So:
 
+- `ConnectScreen` tells users about that risk, and nothing is sent before they agree. Keep it.
+- Never hide the automation, and never get around a check, a limit or a refusal. When a site wants
+  something, the autopilot stops and tells the user.
 - `src/browser/composer.ts` is the only code that runs in the pages. Each function is sent as source
-  code, so it must be self-contained.
-- It only uses tabs it opened itself (`ownTab`), never the user's other ones.
-- When a site changes its page, this file is what breaks. Selectors checked on the real Gemini page
-  (signed out) in December 2026. The Claude ones still need a check with a signed-in account.
+  code, so it must be self-contained. When a site changes, this is the file to fix.
+- Only tabs the panel opened are used (`ownTab`), never the user's other ones.
+- Checked on the real Gemini page, signed out: writing, attaching, sending, reading. Not checked yet:
+  a signed-in Claude, and where Gemini puts its videos.
 
 ## Security rules
 
@@ -61,23 +67,28 @@ stake, so never add automatic sending or reading of answers without asking the o
 
 ## The ad workflow
 
-1. **Brief**: product name, wishes and photos (`BriefScreen`, also used to edit).
-2. **Plan**: the message and photos are put in Claude. The user sends, copies the answer, and clicks
-   "Récupérer la réponse" (`skills/adPlan.ts`).
-3. **Clips**: one message per shot is put in Gemini. `watchClips` takes each video downloaded from
-   Gemini for the first shot without a clip, only while this step is open.
-4. **Edit**: Claude gets a still of each clip and returns cuts, motions and captions
-   (`skills/editPlan.ts`).
-5. **Render**: optional uploaded voice-over and music, then `core/video/render.ts` draws each frame on
-   a canvas and encodes it with WebCodecs, through the `mediabunny` library.
+`nextJob` (`src/core/jobs.ts`) picks the next job from the project's data alone, so work can stop
+anywhere and go on later. `Autopilot` runs the jobs in order:
 
-The step shown is derived from the project's data (`currentStep` in `StudioScreen.tsx`), not stored.
-`PreparedMessage` prepares each message once by itself, and waits while the user signs in.
+1. **plan**: Claude turns the brief and photos into a script and shots.
+2. **film**: Gemini films each shot. If it refuses, Claude rewords the message once (`reprompt`).
+3. **review**: Claude compares the clips with the photos. Gemini films the refused ones again, once.
+4. **edit**: Claude designs the video from pictures of every clip.
+5. **render**: `core/video/render.ts` plays that design with WebCodecs, through `mediabunny`.
+6. **check**: Claude looks at the rendered video and corrects its edit, once.
+7. **revise**: only when the user asks for a change or adds a sound.
+
+An unusable answer is sent back to Claude once, with the reason. Every loop is limited, because
+Gemini videos use up the user's daily quota.
+
+**The app never makes creative choices.** `src/core/edit.ts` is the language Claude designs in (scenes,
+camera keyframes, transitions, text, shapes, photos, sound levels). To give Claude a new effect, add
+it to the schema, to `EDIT_GUIDE` and to the renderer.
 
 Users can rewrite the messages in the settings. `answerFormat` is always added and is not editable,
 because the app can only read that exact format.
 
-The glow (`.glow`) marks what to do next, and the tutorial teaches users to follow it. Keep it on the
+The glow (`.glow`) means the user has something to do, and the tutorial teaches that. Keep it on the
 next action only. Tutorial slides are in `src/panel/tutorial/`; change them when a step changes.
 
 ## How to
@@ -95,6 +106,6 @@ policy.
 
 ## Status
 
-Done: the whole workflow, sign-in screen, settings, tutorial, voice-over and music upload, CI.
+Done: the autopilot, Claude's editing language, changes on request, sound, settings, tutorial, CI.
 
-Next: a check with real signed-in accounts, the Chrome Web Store listing, timeline UI, Darija UI.
+Next: a full run with real signed-in accounts, the Chrome Web Store listing, Darija UI.

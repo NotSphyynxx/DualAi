@@ -7,9 +7,9 @@ const SLIDES: readonly SceneId[] = [
   'connect',
   'brief',
   'toClaude',
-  'fromClaude',
   'toGemini',
   'fromGemini',
+  'fromClaude',
   'final',
 ];
 

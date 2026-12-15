@@ -274,11 +274,6 @@ button.project {
   color: #fff;
 }
 
-button.edit-brief {
-  margin-block: -10px 8px;
-  padding-inline: 0;
-}
-
 details {
   margin-block-start: 10px;
 }
@@ -312,14 +307,6 @@ details textarea {
 .sound p,
 .sound h2 {
   margin: 0;
-}
-
-.sound blockquote {
-  margin: 0;
-  max-block-size: 160px;
-  overflow-y: auto;
-  font-size: 1.125rem;
-  line-height: 1.7;
 }
 
 .track audio {
@@ -369,78 +356,6 @@ details textarea {
   background: var(--background);
 }
 
-.steps > li {
-  border-block-start: 1px solid #2c2f36;
-}
-
-.step-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  inline-size: 100%;
-  padding-block: 14px;
-  padding-inline: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  text-align: start;
-}
-
-.step-title:disabled {
-  color: #6d717b;
-}
-
-[data-shown='true'] > .step-title {
-  color: var(--text);
-  font-weight: 700;
-}
-
-.step-number {
-  display: grid;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 50%;
-  background: var(--surface);
-}
-
-[data-shown='true'] > .step-title .step-number {
-  background: var(--accent);
-  color: var(--background);
-}
-
-.step-body {
-  padding-block-end: 20px;
-}
-
-.panel .todo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  margin-block: 4px 14px;
-}
-
-.todo > li {
-  padding: 12px;
-  border-radius: 10px;
-  background: #1d1f23;
-}
-
-.shots > li {
-  padding-block: 12px;
-}
-
-.shots > li + li {
-  border-block-start: 1px solid #2c2f36;
-}
-
-.shots video {
-  display: block;
-  max-block-size: 200px;
-  max-inline-size: 100%;
-  border-radius: 8px;
-}
-
 .final {
   display: grid;
   justify-items: start;
@@ -478,10 +393,99 @@ progress {
   background: var(--surface);
 }
 
-.working {
-  padding: 12px;
+.project-actions {
+  margin-block: -10px 12px;
+}
+
+.project-actions button {
+  padding-inline: 0 10px;
+}
+
+.panel section {
+  margin-block-end: 22px;
+}
+
+.panel blockquote {
+  margin: 0 0 12px;
+  max-block-size: 160px;
+  overflow-y: auto;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.activity,
+.change,
+.notice {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.activity time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity button.quiet {
+  padding-inline: 0;
+}
+
+.spinner {
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-end: 8px;
+  border: 2px solid var(--accent);
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-block-end: 22px;
+}
+
+.change label {
+  display: grid;
+  gap: 6px;
+}
+
+.notes li {
+  margin-block-end: 8px;
+  color: var(--muted);
+}
+
+.notes b {
+  color: var(--accent);
+}
+
+.shots > li {
+  display: flex;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+
+.shots video,
+.no-clip {
+  flex: none;
+  inline-size: 90px;
+  aspect-ratio: 9 / 16;
   border-radius: 8px;
   background: var(--surface);
+  object-fit: cover;
+}
+
+.shots button.quiet {
+  padding: 0;
 }
 
 .tutorial {

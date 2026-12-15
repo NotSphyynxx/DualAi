@@ -149,11 +149,11 @@
 .claude-app {
   animation-name: claude-app;
 }
-.app-gemini {
-  animation-name: app-gemini;
+.claude-gemini {
+  animation-name: claude-gemini;
 }
-.gemini-app {
-  animation-name: gemini-app;
+.gemini-claude {
+  animation-name: gemini-claude;
 }
 /* Percentages are of the whole drawing, because .carried is as large as the scene. */
 @keyframes into-app {
@@ -213,13 +213,13 @@
     opacity: 0;
   }
 }
-@keyframes app-gemini {
+@keyframes claude-gemini {
   0% {
-    transform: translate(86%, 45%);
+    transform: translate(18%, 45%);
     opacity: 0;
   }
   15% {
-    transform: translate(86%, 45%);
+    transform: translate(18%, 45%);
     opacity: 1;
   }
   60%,
@@ -232,7 +232,7 @@
     opacity: 0;
   }
 }
-@keyframes gemini-app {
+@keyframes gemini-claude {
   0% {
     transform: translate(54%, 45%);
     opacity: 0;
@@ -243,11 +243,11 @@
   }
   60%,
   90% {
-    transform: translate(86%, 56%);
+    transform: translate(18%, 56%);
     opacity: 1;
   }
   100% {
-    transform: translate(86%, 56%);
+    transform: translate(18%, 56%);
     opacity: 0;
   }
 }
@@ -287,13 +287,13 @@
   }
   .into-app,
   .claude-app,
-  .gemini-app {
+  .gemini-claude {
     transform: translate(86%, 45%);
   }
   .app-claude {
     transform: translate(18%, 88%);
   }
-  .app-gemini {
+  .claude-gemini {
     transform: translate(54%, 88%);
   }
 }

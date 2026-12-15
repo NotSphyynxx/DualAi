@@ -9,20 +9,20 @@ flowchart LR
     end
     subgraph Panel["Dual AI side panel"]
       ui["React UI<br/>src/panel"]
-      browser["src/browser<br/>tabs, message box, downloads"]
-      studio["StudioService<br/>src/core"]
+      browser["src/browser<br/>tabs, sending, reading"]
+      pilot["Autopilot"]
+      studio["StudioService"]
       video["Video renderer<br/>WebCodecs"]
       db[("IndexedDB<br/>projects and files")]
     end
   end
-  ui --> studio
-  ui --> browser
-  studio --> video
+  ui -- "start, pause" --> pilot
+  pilot --> studio
+  pilot --> browser
+  studio -- "Claude's design" --> video
   studio <--> db
-  browser -- "prepares a message" --> claude
-  browser -- "prepares a message" --> gemini
-  claude -- "user copies the answer" --> ui
-  gemini -- "user downloads the clip" --> browser
+  browser <-- "messages and answers" --> claude
+  browser <-- "messages and clips" --> gemini
 ```
 
 - There is no server. Projects, photos and videos stay on the user's computer.

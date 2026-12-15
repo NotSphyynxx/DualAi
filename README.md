@@ -1,7 +1,8 @@
 # Dual AI Studio
 
 Chrome extension that helps Moroccan e-commerce owners make short 9:16 product ad videos, with
-Claude (director) and Gemini (camera crew). Both run in the user's own Chrome tabs, with their own
+Claude (director and editor) and Gemini (camera crew). The user gives an idea and photos, and the two
+work together until the video is ready. Both run in the user's own Chrome tabs, with their own
 accounts, next to the Dual AI panel.
 
 ## Try it

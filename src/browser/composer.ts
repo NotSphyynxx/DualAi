@@ -1,8 +1,6 @@
 /**
  * Functions that run inside claude.ai or gemini.google.com, through chrome.scripting.
  * They are sent as source code: each must be self-contained, with no imports or outer variables.
- *
- * They only prepare a message. They never send it and never read the conversation: the user does both.
  */
 
 export interface PageFile {
@@ -11,63 +9,120 @@ export interface PageFile {
   base64: string;
 }
 
-/** signin: no message box, so the user is most likely signed out. noFiles: text only. */
-export type PrepareResult = 'ready' | 'signin' | 'noFiles';
+/**
+ * signin: there is no message box. The user is signed out, or the site wants something from them.
+ * byHand: the message is there, but the user has to add the files or press send.
+ */
+export type SendResult = 'sent' | 'signin' | 'byHand';
 
-/** Puts a message and its files in the page's message box, like a paste. */
-export async function prepareInPage(
+/** Writes a message with its files in the page's message box, and sends it. */
+export async function sendInPage(
   text: string,
   files: PageFile[],
-  waitMs: number,
-): Promise<PrepareResult> {
+  wait: { box: number; upload: number },
+): Promise<SendResult> {
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-  const findBox = (): HTMLElement | null => {
+  const until = async <T>(find: () => T | null, ms: number): Promise<T | null> => {
+    for (const end = Date.now() + ms; ; await pause(200)) {
+      const found = find();
+      if (found !== null || Date.now() > end) return found;
+    }
+  };
+  const isVisible = (element: HTMLElement) => element.offsetParent !== null;
+
+  const box = await until(() => {
     // Gemini has a message box for visitors too, but they can't make videos.
     if (document.querySelector('a[href*="accounts.google.com/ServiceLogin"]')) return null;
     const boxes = document.querySelectorAll<HTMLElement>(
       '.ProseMirror[contenteditable="true"], .ql-editor[contenteditable="true"], [role="textbox"][contenteditable="true"]',
     );
-    return [...boxes].find((box) => box.offsetParent !== null) ?? null;
-  };
-
-  const deadline = Date.now() + waitMs;
-  let box = findBox();
-  while (!box && Date.now() < deadline) {
-    await pause(250);
-    box = findBox();
-  }
+    return [...boxes].find(isVisible) ?? null;
+  }, wait.box);
   if (!box) return 'signin';
 
-  const target = box;
   /** Returns whether the page accepted it. */
   const paste = (data: DataTransfer): boolean =>
-    !target.dispatchEvent(
+    !box.dispatchEvent(
       new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
     );
 
-  target.focus();
-  // Replaces a message prepared earlier instead of adding to it.
-  getSelection()?.selectAllChildren(target);
+  box.focus();
+  // Replaces a message left there instead of adding to it.
+  getSelection()?.selectAllChildren(box);
   await pause(50);
   const message = new DataTransfer();
   message.setData('text/plain', text);
   if (!paste(message)) document.execCommand('insertText', false, text);
-  if (files.length === 0) return 'ready';
-
   await pause(200);
-  const attachments = new DataTransfer();
-  for (const { name, type, base64 } of files) {
-    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
-    attachments.items.add(new File([bytes], name, { type }));
+
+  if (files.length > 0) {
+    const attachments = new DataTransfer();
+    for (const { name, type, base64 } of files) {
+      const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+      attachments.items.add(new File([bytes], name, { type }));
+    }
+    // The page's own upload control is the surest way. Pasting is for pages without one.
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"][accept*="image/"]') ??
+      document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (input) {
+      input.files = attachments.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (!paste(attachments)) return 'byHand';
+    await pause(1500);
   }
-  // The page's own upload control is the surest way. Pasting is for pages without one.
-  const input =
-    document.querySelector<HTMLInputElement>('input[type="file"][accept*="image/"]') ??
-    document.querySelector<HTMLInputElement>('input[type="file"]');
-  if (!input) return paste(attachments) ? 'ready' : 'noFiles';
-  input.files = attachments.files;
-  input.dispatchEvent(new Event('change', { bubbles: true }));
-  return 'ready';
+
+  // Usable once the files are uploaded.
+  const button = await until(() => {
+    const ready = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+      (item) =>
+        isVisible(item) &&
+        !item.disabled &&
+        item.getAttribute('aria-disabled') !== 'true' &&
+        (/^(send|envoyer|إرسال)/i.test(item.getAttribute('aria-label') ?? item.innerText) ||
+          /send/i.test(item.dataset['testid'] ?? '')),
+    );
+    return ready && !document.querySelector('[role="progressbar"]') ? ready : null;
+  }, wait.upload);
+  button?.click();
+
+  // The box empties itself, or the page moves to the new conversation.
+  const isSent = () => (!box.isConnected || box.innerText.trim() === '' ? true : null);
+  if (button && (await until(isSent, 5000))) return 'sent';
+  return 'byHand';
+}
+
+export interface PageState {
+  /** Text of every code block and answer, oldest first. */
+  answers: string[];
+  /** Addresses of the videos on the page. */
+  videos: string[];
+  /** The site is still writing or filming. */
+  busy: boolean;
+  /** Changes whenever something moves on the page. */
+  size: number;
+}
+
+/** Reads the conversation in this project's own tab. */
+export function readInPage(): PageState {
+  const texts = (selector: string) =>
+    [...document.querySelectorAll<HTMLElement>(selector)].map((element) => element.innerText);
+  const videos = [...document.querySelectorAll('video')].map(
+    (video) => video.currentSrc || video.src || (video.querySelector('source')?.src ?? ''),
+  );
+  return {
+    answers: [
+      ...texts('message-content, model-response, [data-is-streaming], .font-claude-response'),
+      ...texts('pre'),
+    ],
+    videos: [...new Set(videos.filter(Boolean))],
+    busy: [...document.querySelectorAll<HTMLElement>('button')].some(
+      (button) =>
+        button.offsetParent !== null &&
+        /^(stop|arrêter|إيقاف)/i.test(button.getAttribute('aria-label') ?? ''),
+    ),
+    size: document.body.innerText.length,
+  };
 }
 
 /** Whether the message box is there, which means the user is signed in. */

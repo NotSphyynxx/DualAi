@@ -1,61 +1,91 @@
 import { z } from 'zod';
-import { MOTIONS, TRANSITIONS, type Cut } from '../types';
+import { EDIT_EXAMPLE, EDIT_GUIDE, editSchema } from '../edit';
 import type { Skill } from './Skill';
 
-const outputSchema = z.object({
-  cuts: z
-    .array(
-      z
-        .object({
-          shot: z.int().positive(),
-          start: z.number().min(0),
-          end: z.number().positive(),
-          // An unknown effect is not worth asking the user to start over.
-          motion: z.enum(MOTIONS).catch('none'),
-          transition: z.enum(TRANSITIONS).catch('cut'),
-          // "..." is the example in our own message, which the user may copy by mistake.
-          caption: z
-            .string()
-            .trim()
-            .max(200)
-            .refine((value) => value !== '...')
-            .default(''),
-        })
-        .refine((cut) => cut.end - cut.start >= 0.2, 'A cut must last at least 0.2 s'),
-    )
-    .min(1)
-    .max(40),
-});
+/** One sentence for the shop owner. "..." is the example in our own message. */
+export const noteSchema = z
+  .string()
+  .trim()
+  .max(600)
+  .refine((value) => value !== '...');
 
-/** Claude as editor: cuts, camera motion, transitions and captions. The app renders them. */
-export const editPlanSkill: Skill<typeof outputSchema, Cut[]> = {
+const outputSchema = z.object({ note: noteSchema, edit: editSchema });
+
+const ANSWER = `Answer in this chat (no file, no artifact) with this JSON only, in one code block. Write strict
+JSON, without comments. "note": one short sentence in simple French telling the shop owner what you did.
+{
+  "note": "...",
+  "edit": ${EDIT_EXAMPLE}
+}`;
+
+/** Claude as editor and motion designer. */
+export const editPlanSkill: Skill<typeof outputSchema> = {
   id: 'edit-plan',
-  promptTemplate: `Tu es maintenant le monteur de cette publicité vidéo verticale (9:16).
+  promptTemplate: `Tu es maintenant le monteur et le motion designer de cette publicité vidéo verticale (9:16).
 
 Produit : {{product}}
 Ce que veut le propriétaire : {{description}}
 Accroche : {{hook}}
 Script : {{script}}
 
-Les clips sont prêts. Une image du milieu de chaque clip est jointe, dans l'ordre :
+Les clips sont prêts. Pour chacun, une planche d'images est jointe, dans l'ordre, avec les temps :
 {{clips}}
+Son disponible : {{sound}}
 
-Prépare le montage.
+Fais un montage professionnel, comme les meilleures pubs TikTok.
 - Attire l'attention dans les 2 premières secondes, puis garde un rythme rapide.
-- Les sous-titres sont en darija marocaine, en alphabet arabe, 7 mots maximum, sans emoji.
-- Termine par un appel à commander.`,
-  answerFormat: `My app will render the edit exactly as you write it.
-- A clip can be used several times. start and end are seconds inside that clip, within its length
-- motion: ${MOTIONS.join(' | ')}
-- transition (how the cut begins): ${TRANSITIONS.join(' | ')}
-- caption: text on screen during the cut, or "" for none
-
-Answer with this JSON only, in a code block:
-{
-  "cuts": [
-    { "shot": 1, "start": 0, "end": 2.5, "motion": "zoom-in", "transition": "cut", "caption": "..." }
-  ]
-}`,
+- Choisis les mouvements de caméra d'après ce que montrent les images, pour mettre le produit en valeur.
+- Anime les titres : entrée, sortie, mots importants. Varie les effets sans surcharger.
+- Les textes sont en darija marocaine, en alphabet arabe, 7 mots maximum, sans emoji.
+- Garde les mêmes couleurs et le même style du début à la fin.
+- Termine par un appel à commander, bien visible.`,
+  answerFormat: `${EDIT_GUIDE}\n\n${ANSWER}`,
   outputSchema,
-  postProcess: ({ cuts }) => cuts.map(({ shot, ...cut }) => ({ ...cut, shotId: `shot-${shot}` })),
+  postProcess: (output) => output,
+};
+
+/** The user, or Claude itself, wants something changed. */
+export const reviseSkill: Skill<typeof outputSchema> = {
+  id: 'revise',
+  promptTemplate: `Le propriétaire a regardé la vidéo de « {{product}} ». Il demande :
+{{request}}
+
+Clips : 
+{{clips}}
+Son disponible : {{sound}}
+Montage actuel :
+{{edit}}
+
+Applique sa demande, et garde le reste du montage tel quel.`,
+  answerFormat: `${EDIT_GUIDE}\n\nGive the complete edit, not only what changed.\n${ANSWER}`,
+  outputSchema,
+  postProcess: (output) => output,
+};
+
+const checkSchema = z
+  .object({ note: noteSchema, ok: z.boolean(), edit: editSchema.nullish() })
+  .refine(({ ok, edit }) => ok || edit, 'When "ok" is false, "edit" must hold the corrected edit');
+
+/** Claude watches what was rendered from its edit, and corrects it once. */
+export const checkSkill: Skill<typeof checkSchema> = {
+  id: 'check',
+  promptTemplate: `Voici des images de la vidéo finale de « {{product}} », rendue à partir de ton montage, avec les temps.
+
+Regarde-les comme un monteur exigeant :
+- les textes sont-ils lisibles, bien placés, sans cacher le produit ni sortir de l'écran ?
+- le produit est-il bien cadré à chaque moment ?
+- le rythme, les couleurs et l'appel à commander sont-ils bons ?
+
+Ton montage :
+{{edit}}
+
+S'il y a un vrai défaut, corrige le montage. Sinon, valide-le.`,
+  answerFormat: `${EDIT_GUIDE}
+
+Answer in this chat (no file, no artifact) with strict JSON only, in one code block.
+"note": one short sentence in simple French for the shop owner.
+If the video is good: { "note": "...", "ok": true }
+If not: { "note": "...", "ok": false, "edit": { the complete corrected edit, in the same format as yours above } }`,
+  outputSchema: checkSchema,
+  postProcess: (output) => output,
 };

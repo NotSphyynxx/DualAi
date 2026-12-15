@@ -1,3 +1,5 @@
+import type { Edit } from './edit';
+
 export const ASSISTANT_IDS = ['claude', 'gemini'] as const;
 export type AssistantId = (typeof ASSISTANT_IDS)[number];
 
@@ -27,19 +29,9 @@ export interface AdPlan {
   shots: Shot[];
 }
 
-export const MOTIONS = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'] as const;
-export type Motion = (typeof MOTIONS)[number];
-export const TRANSITIONS = ['cut', 'fade'] as const;
-export type Transition = (typeof TRANSITIONS)[number];
-
-export interface Cut {
-  shotId: string;
-  /** Seconds inside the shot's clip. */
-  start: number;
-  end: number;
-  motion: Motion;
-  transition: Transition;
-  caption: string;
+export interface Note {
+  from: AssistantId;
+  text: string;
 }
 
 export interface Project {
@@ -53,12 +45,17 @@ export interface Project {
   plan: AdPlan | null;
   /** Shot id -> media id of its clip. */
   clips: Record<string, string>;
-  edit: Cut[] | null;
+  /** Claude has looked at the clips. */
+  reviewed: boolean;
+  edit: Edit | null;
+  /** Claude has watched the rendered video. */
+  checked: boolean;
+  /** A change the user asked for and Claude hasn't made yet. */
+  request: string;
+  /** What each side did, in plain words for the user. */
+  notes: Note[];
+  /** The conversation this project uses on each site. */
+  chats: Partial<Record<AssistantId, string | undefined>>;
   /** Media ids. */
   sound: { music: string | null; voice: string | null };
 }
-
-/** The two moments when Claude's answer is brought back into the app. */
-export type ClaudeStep = 'plan' | 'edit';
-
-export type SubmitResult = { ok: true; project: Project } | { ok: false };

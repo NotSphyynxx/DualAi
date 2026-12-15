@@ -6,13 +6,13 @@ export type SceneId =
 
 /** What the animated hand carries, and between which parts of the small app drawing. */
 const MOVES: Partial<
-  Record<SceneId, { path: string; token: 'brief' | 'message' | 'answer' | 'clip' }>
+  Record<SceneId, { path: string; token: 'brief' | 'message' | 'answer' | 'clip' | 'scenes' }>
 > = {
   brief: { path: 'into-app', token: 'brief' },
   toClaude: { path: 'app-claude', token: 'message' },
   fromClaude: { path: 'claude-app', token: 'answer' },
-  toGemini: { path: 'app-gemini', token: 'message' },
-  fromGemini: { path: 'gemini-app', token: 'clip' },
+  toGemini: { path: 'claude-gemini', token: 'scenes' },
+  fromGemini: { path: 'gemini-claude', token: 'clip' },
 };
 
 function Hand() {

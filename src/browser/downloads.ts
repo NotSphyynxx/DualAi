@@ -8,29 +8,34 @@ type Download = Pick<
   'url' | 'finalUrl' | 'referrer' | 'filename' | 'mime'
 >;
 
-/** Only videos that come from Gemini. Every other download is ignored. */
-export function isGeminiVideo({ url, finalUrl, filename, mime }: Download): boolean {
-  const isVideo = mime.startsWith('video/') || mediaTypeOf(filename)?.kind === 'video';
+function isClipAddress(address: string): boolean {
+  const inner = address.replace(/^blob:/, '');
   return (
-    isVideo &&
-    [url, finalUrl].every((address) => {
-      const inner = address.replace(/^blob:/, '');
-      return URL.canParse(inner) && CLIP_HOSTS.test(new URL(inner).hostname);
-    })
+    URL.canParse(inner) &&
+    new URL(inner).protocol === 'https:' &&
+    CLIP_HOSTS.test(new URL(inner).hostname)
   );
 }
 
-async function readClip(item: Download): Promise<Blob> {
-  if (!item.finalUrl.startsWith('blob:')) {
-    const response = await fetch(item.finalUrl, { credentials: 'include' });
+/** Only videos that come from Gemini. Every other download is ignored. */
+export function isGeminiVideo({ url, finalUrl, filename, mime }: Download): boolean {
+  const isVideo = mime.startsWith('video/') || mediaTypeOf(filename)?.kind === 'video';
+  return isVideo && [url, finalUrl].every(isClipAddress);
+}
+
+/** Gets a video from its address on a Gemini page. */
+export async function fetchClip(address: string): Promise<Blob> {
+  if (!isClipAddress(address)) throw new Error('Not a video from Gemini');
+  if (!address.startsWith('blob:')) {
+    const response = await fetch(address, { credentials: 'include' });
     if (!response.ok) throw new Error(`Gemini answered ${response.status}`);
     return response.blob();
   }
-  const { origin } = new URL(item.finalUrl.slice('blob:'.length));
+  const { origin } = new URL(address.slice('blob:'.length));
   for (const { id: tabId } of await chrome.tabs.query({ url: `${origin}/*` })) {
     if (tabId === undefined) continue;
     const [frame] = await chrome.scripting
-      .executeScript({ target: { tabId }, func: readPageBlob, args: [item.finalUrl] })
+      .executeScript({ target: { tabId }, func: readPageBlob, args: [address] })
       .catch(() => []);
     if (!frame?.result) continue;
     const base64 = frame.result.slice(frame.result.indexOf(',') + 1);
@@ -39,25 +44,15 @@ async function readClip(item: Download): Promise<Blob> {
   throw new Error('The page that made this video is closed');
 }
 
-/** Hands over each video the user downloads from Gemini. Returns a function that stops it. */
-export function watchClips(handlers: {
-  onClip: (file: { name: string; blob: Blob }) => void;
-  /** The video is on the disk, but the panel could not get its own copy. */
-  onMissed: () => void;
-}): () => void {
+/** Hands over videos the user downloads from Gemini themselves. Returns a function that stops it. */
+export function watchClips(onClip: (clip: Blob) => void): () => void {
   const listener = ({ id, state }: chrome.downloads.DownloadDelta) => {
     if (state?.current !== 'complete') return;
     const take = async () => {
       const [item] = await chrome.downloads.search({ id });
-      if (!item || !isGeminiVideo(item)) return;
-      const name = item.filename.split(/[\\/]/).at(-1) ?? '';
-      const blob = await readClip(item);
-      handlers.onClip({ name: mediaTypeOf(name)?.kind === 'video' ? name : 'clip.mp4', blob });
+      if (item && isGeminiVideo(item)) onClip(await fetchClip(item.finalUrl));
     };
-    take().catch((error: unknown) => {
-      console.error('Could not read the clip:', error);
-      handlers.onMissed();
-    });
+    take().catch((error: unknown) => console.error('Could not read the clip:', error));
   };
   chrome.downloads.onChanged.addListener(listener);
   return () => chrome.downloads.onChanged.removeListener(listener);

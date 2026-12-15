@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { fillTemplate, parseSkillOutput, renderPrompt } from '../../src/core/skills/Skill';
 import { adPlanSkill } from '../../src/core/skills/adPlan';
-import { editPlanSkill } from '../../src/core/skills/editPlan';
+import { clipReviewSkill, repromptSkill } from '../../src/core/skills/clipReview';
+import { checkSkill, editPlanSkill, reviseSkill } from '../../src/core/skills/editPlan';
 
 const shot = { durationSeconds: 6, description: 'Le sac', geminiPrompt: 'A bag' };
 const plan = { hook: 'شوف', script: 'نص', shots: [shot, shot] };
-const cut = { shot: 2, start: 0, end: 2, motion: 'zoom-in', transition: 'fade', caption: ' سلام ' };
 
 describe('prompts', () => {
   it('fills every placeholder, literally', () => {
@@ -51,26 +51,20 @@ describe('ad plan', () => {
   );
 });
 
-describe('edit plan', () => {
-  const parse = (...cuts: object[]) => parseSkillOutput(editPlanSkill, JSON.stringify({ cuts }));
+it('never takes the example in our own message for an answer', () => {
+  for (const { answerFormat } of [adPlanSkill, editPlanSkill, reviseSkill, checkSkill]) {
+    expect(answerFormat).toContain('"..."');
+  }
+  expect(() => parseSkillOutput(adPlanSkill, adPlanSkill.answerFormat)).toThrow();
+  expect(() => parseSkillOutput(editPlanSkill, editPlanSkill.answerFormat)).toThrow();
+  expect(() => parseSkillOutput(clipReviewSkill, clipReviewSkill.answerFormat)).toThrow();
+  expect(() => parseSkillOutput(repromptSkill, repromptSkill.answerFormat)).toThrow();
+});
 
-  it('points cuts at shots and trims captions', () => {
-    expect(parse(cut)).toEqual([
-      {
-        shotId: 'shot-2',
-        start: 0,
-        end: 2,
-        motion: 'zoom-in',
-        transition: 'fade',
-        caption: 'سلام',
-      },
-    ]);
-  });
-
-  it('falls back on unknown effects but not on broken timing', () => {
-    expect(parse({ ...cut, motion: 'spin', transition: 'star' })).toMatchObject([
-      { motion: 'none', transition: 'cut' },
-    ]);
-    expect(() => parse({ ...cut, start: 3 })).toThrow();
-  });
+it('asks for a new prompt with a refused clip, and for an edit with a refused video', () => {
+  const review = (clip: object) =>
+    parseSkillOutput(clipReviewSkill, JSON.stringify({ note: 'ok', clips: [clip] }));
+  expect(() => review({ shot: 1, ok: false })).toThrow();
+  expect(review({ shot: 1, ok: true }).clips).toHaveLength(1);
+  expect(() => parseSkillOutput(checkSkill, '{"note":"Non","ok":false}')).toThrow();
 });
