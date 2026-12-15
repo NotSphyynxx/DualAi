@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSkillOutput, renderPrompt } from '../../src/main/skills/Skill';
+import { fillTemplate, parseSkillOutput, renderPrompt } from '../../src/main/skills/Skill';
 import { adPlanSkill } from '../../src/main/skills/adPlan';
 import { editPlanSkill } from '../../src/main/skills/editPlan';
 
@@ -7,15 +7,22 @@ const shot = { durationSeconds: 6, description: 'Le sac', geminiPrompt: 'A bag' 
 const plan = { hook: 'شوف', script: 'نص', shots: [shot, shot] };
 const cut = { shot: 2, start: 0, end: 2, motion: 'zoom-in', transition: 'fade', caption: ' سلام ' };
 
-describe('renderPrompt', () => {
+describe('prompts', () => {
   it('fills every placeholder, literally', () => {
-    const prompt = renderPrompt(adPlanSkill, { product: 'Sac $& cuir', description: '{{x}}' });
-    expect(prompt).toContain('Product: Sac $& cuir');
-    expect(prompt).toContain('What the owner wants: {{x}}');
+    const variables = { product: 'Sac $& cuir', description: '{{x}}' };
+    const prompt = renderPrompt(adPlanSkill, adPlanSkill.promptTemplate, variables);
+    expect(prompt).toContain('Produit : Sac $& cuir');
+    expect(prompt).toContain('Ce que veut le propriétaire : {{x}}');
+  });
+
+  it('always adds the answer format, even to a custom template', () => {
+    const prompt = renderPrompt(adPlanSkill, 'Sois drôle : {{product}}', { product: 'Sac' });
+    expect(prompt).toMatch(/^Sois drôle : Sac\n/);
+    expect(prompt).toContain('"geminiPrompt"');
   });
 
   it('refuses a missing variable', () => {
-    expect(() => renderPrompt(adPlanSkill, { product: 'Sac' })).toThrow('"description"');
+    expect(() => fillTemplate('{{product}} {{price}}', { product: 'Sac' })).toThrow('"price"');
   });
 });
 

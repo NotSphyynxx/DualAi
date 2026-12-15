@@ -24,25 +24,25 @@ const outputSchema = z.object({
 /** Claude as editor: cuts, camera motion, transitions and captions. The app renders them. */
 export const editPlanSkill: Skill<typeof outputSchema, Cut[]> = {
   id: 'edit-plan',
-  promptTemplate: `You are now the editor of this vertical (9:16) video ad.
+  promptTemplate: `Tu es maintenant le monteur de cette publicité vidéo verticale (9:16).
 
-Product: {{product}}
-What the owner wants: {{description}}
-Hook: {{hook}}
-Script: {{script}}
+Produit : {{product}}
+Ce que veut le propriétaire : {{description}}
+Accroche : {{hook}}
+Script : {{script}}
 
-The clips are ready. A still from the middle of each one is attached, in order:
+Les clips sont prêts. Une image du milieu de chaque clip est jointe, dans l'ordre :
 {{clips}}
 
-Write the edit plan. My app will render it exactly as you write it.
-
-Rules:
-- Grab attention in the first 2 seconds, then keep a fast rhythm
+Prépare le montage.
+- Attire l'attention dans les 2 premières secondes, puis garde un rythme rapide.
+- Les sous-titres sont en darija marocaine, en alphabet arabe, 7 mots maximum, sans emoji.
+- Termine par un appel à commander.`,
+  answerFormat: `My app will render the edit exactly as you write it.
 - A clip can be used several times. start and end are seconds inside that clip, within its length
 - motion: ${MOTIONS.join(' | ')}
 - transition (how the cut begins): ${TRANSITIONS.join(' | ')}
-- caption: Moroccan Darija in Arabic script, 7 words at most, no emoji, or "" for none. The captions
-  in order tell the script. Finish with a call to action
+- caption: text on screen during the cut, or "" for none
 
 Answer with this JSON only, in a code block:
 {

@@ -9,9 +9,15 @@ const MIME: Readonly<Record<string, string>> = {
   mp4: 'video/mp4',
   mov: 'video/mp4', // Chromium plays most .mov files when told they are MP4
   webm: 'video/webm',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  opus: 'audio/ogg',
 };
 
-async function loadBlob(project: Project, mediaId: string): Promise<Blob> {
+export async function loadBlob(project: Project, mediaId: string): Promise<Blob> {
   const media = project.media.find((item) => item.id === mediaId);
   const bytes = await window.api.readMedia({ projectId: project.id, mediaId });
   const type = MIME[media?.file.split('.').pop() ?? ''] ?? '';
@@ -92,7 +98,7 @@ export async function addStills(project: Project): Promise<Project> {
       projectId: project.id,
       name: `${shot.id}.jpg`,
       bytes: await middleFrame(project, clip),
-      still: true,
+      role: 'still',
       shotId: null,
     });
   }

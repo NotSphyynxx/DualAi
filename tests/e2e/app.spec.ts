@@ -1,196 +1,98 @@
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const FFMPEG = path.resolve(
   'node_modules/ffmpeg-static',
   process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg',
 );
+const ffmpeg = (...args: string[]) => execFileSync(FFMPEG, ['-y', '-loglevel', 'error', ...args]);
+const source = (filter: string) => ['-f', 'lavfi', '-i', filter];
 
-// Local pages stand in for claude.ai and gemini.google.com: tests need no account or network.
-let server: Server;
-let origin: string;
 let app: ElectronApplication;
+const output = (...parts: string[]) => test.info().outputPath(...parts);
 
-test.beforeAll(async () => {
-  let clip: Buffer | undefined;
-  server = createServer((request, response) => {
-    if (request.url === '/clip') {
-      clip ??= makeClip();
-      response.setHeader('Content-Type', 'video/mp4');
-      response.setHeader('Content-Disposition', 'attachment; filename="gemini.mp4"');
-      response.end(clip);
-      return;
-    }
-    response.setHeader('Content-Type', 'text/html');
-    response.end(`<title>fixture ${request.url}</title>`);
-  });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-});
+/** Starts the app with a script in place of Chrome, which records how it was called. */
+async function launch({ skipTutorial = true } = {}): Promise<Page> {
+  const browser = output('browser.sh');
+  writeFileSync(browser, `#!/bin/sh\necho "$@" >> "${output('browser.log')}"\n`, { mode: 0o755 });
+  const env = { ...process.env, DUAL_AI_BROWSER: browser } as Record<string, string>;
+  delete env['ELECTRON_RENDERER_URL'];
+  app = await _electron.launch({ args: ['.', `--user-data-dir=${output('user-data')}`], env });
+  const downloads = output('downloads');
+  mkdirSync(downloads, { recursive: true });
+  await app.evaluate(
+    ({ app: electron }, folder) => electron.setPath('downloads', folder),
+    downloads,
+  );
 
-test.afterAll(() => server.close());
-
-/** A real 3 s video with sound, like the ones Gemini makes. */
-function makeClip(): Buffer {
-  const file = test.info().outputPath('clip.mp4');
-  const inputs = ['testsrc2=s=720x1280:r=24:d=3', 'sine=d=3'].flatMap((i) => [
-    '-f',
-    'lavfi',
-    '-i',
-    i,
-  ]);
-  execFileSync(FFMPEG, [...inputs, '-pix_fmt', 'yuv420p', '-c:a', 'aac', file], {
-    stdio: 'ignore',
-  });
-  return readFileSync(file);
+  const ui = await app.firstWindow();
+  if (skipTutorial) await ui.getByRole('button', { name: 'Passer' }).click();
+  return ui;
 }
 
-async function launch({ skipTutorial = true } = {}): Promise<{
-  ui: Page;
-  claude: Page;
-  gemini: Page;
-}> {
-  const env = { ...process.env } as Record<string, string>;
-  delete env['ELECTRON_RENDERER_URL'];
-  app = await _electron.launch({
-    args: ['.', `--user-data-dir=${test.info().outputPath('user-data')}`],
-    env: {
-      ...env,
-      DUAL_AI_CLAUDE_URL: `${origin}/claude`,
-      DUAL_AI_GEMINI_URL: `${origin}/gemini`,
-    },
-  });
-  const find = async (part: string): Promise<Page> => {
-    const match = () => app.windows().find((page) => page.url().includes(part));
-    await expect.poll(() => match() !== undefined).toBe(true);
-    const page = match() as Page;
-    await page.waitForLoadState();
-    return page;
-  };
-  const ui = await find('app://ui');
-  const skip = ui.getByRole('button', { name: 'Passer' });
-  if (skipTutorial) {
-    await skip.click();
-    await expect(ui.getByRole('button', { name: 'Les deux' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+/** The assistants opened so far, in order. */
+function opened(): string[] {
+  try {
+    const log = readFileSync(output('browser.log'), 'utf8');
+    return [...log.matchAll(/--app=https:\/\/([\w.]+)/g)].map((match) => match[1] ?? '');
+  } catch {
+    return [];
   }
-  return {
-    ui,
-    claude: await find('/claude'),
-    gemini: await find('/gemini'),
-  };
+}
+
+function appWindow() {
+  return app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0];
+    return { width: window?.getBounds().width, onTop: window?.isAlwaysOnTop() };
+  });
+}
+
+async function createProject(ui: Page, name: string): Promise<void> {
+  const photo = output('photo.png');
+  ffmpeg(...source('color=orange:s=300x300'), '-frames:v', '1', photo);
+  await ui.getByRole('button', { name: 'Nouvelle vidéo' }).click();
+  await ui.getByLabel('Nom du produit').fill(name);
+  await ui.getByLabel('Que voulez-vous montrer ?').fill('Fait main à Fès, 450 DH');
+  await ui.locator('input[type=file]').setInputFiles(photo);
+  await ui.getByRole('button', { name: 'Commencer' }).click();
+  await expect(ui.getByRole('heading', { name })).toBeVisible();
+}
+
+/** What a card gives when it is dragged into another window. */
+function draggedText(ui: Page, label: string): Promise<string> {
+  return ui.locator('.drag-card', { hasText: label }).evaluate((card) => {
+    const dataTransfer = new DataTransfer();
+    card.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer }));
+    return dataTransfer.getData('text/plain');
+  });
 }
 
 test.afterEach(() => app.close());
 
-/** Visibility of each pane as the main process sees it. */
-function paneVisibility(): Promise<Record<string, boolean>> {
-  return app.evaluate(({ BrowserWindow, WebContentsView }) => {
-    const result: Record<string, boolean> = {};
-    for (const view of BrowserWindow.getAllWindows()[0]?.contentView.children ?? []) {
-      if (view instanceof WebContentsView) {
-        result[new URL(view.webContents.getURL()).pathname] = view.getVisible();
-      }
-    }
-    return result;
-  });
-}
-
-test('switches layouts without reloading the panes', async () => {
-  const { ui, claude, gemini } = await launch();
-  for (const pane of [claude, gemini]) await pane.evaluate(() => (document.title = 'alive'));
-
-  const cases = [
-    ['Claude', { '/claude': true, '/gemini': false }],
-    ['Gemini', { '/claude': false, '/gemini': true }],
-    ['Masquer', { '/claude': false, '/gemini': false }],
-    ['Les deux', { '/claude': true, '/gemini': true }],
-  ] as const;
-  for (const [label, visibility] of cases) {
-    const button = ui.getByRole('button', { name: label, exact: true });
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    expect(await paneVisibility()).toEqual(visibility);
-  }
-
-  for (const pane of [claude, gemini]) expect(await pane.title()).toBe('alive');
-  await expect(ui.getByRole('heading', { name: 'Projets' })).toBeAttached();
-  await expect(ui.getByText('Aucun projet pour le moment')).toBeAttached();
-});
-
-test('panes have no preload, no bridge and no IPC', async () => {
-  const { ui, claude, gemini } = await launch();
-
+test('the UI is isolated, cannot be navigated away and rejects bad IPC payloads', async () => {
+  const ui = await launch();
   const contents = await app.evaluate(({ webContents }) =>
     webContents.getAllWebContents().map((item) => {
-      // Internal methods, but the only way to read what is really in effect.
-      const internals = item as unknown as {
-        _getPreloadScript(): unknown;
-        getLastWebPreferences(): Electron.WebPreferences;
-      };
-      const { contextIsolation, sandbox, nodeIntegration } = internals.getLastWebPreferences();
-      return {
-        url: item.getURL(),
-        hasPreload: internals._getPreloadScript() !== null,
-        sessionPreloads: item.session.getPreloadScripts().length,
-        flags: { contextIsolation, sandbox, nodeIntegration },
-      };
+      // Internal, but the only way to read what is really in effect.
+      const { contextIsolation, sandbox, nodeIntegration } = (
+        item as unknown as { getLastWebPreferences(): Electron.WebPreferences }
+      ).getLastWebPreferences();
+      return { contextIsolation, sandbox, nodeIntegration };
     }),
   );
-  expect(contents).toHaveLength(3);
-  for (const { url, hasPreload, sessionPreloads, flags } of contents) {
-    expect(flags).toEqual({ contextIsolation: true, sandbox: true, nodeIntegration: false });
-    expect(sessionPreloads).toBe(0);
-    // The UI is the positive control: it proves this check can see a preload.
-    expect(hasPreload, `preload on ${url}`).toBe(url.startsWith('app://ui'));
-  }
+  // Exactly one: third-party sites never run inside the app.
+  expect(contents).toEqual([{ contextIsolation: true, sandbox: true, nodeIntegration: false }]);
+  const leaked = () => ['require', 'process', 'module', 'ipcRenderer'].filter((n) => n in window);
+  expect(await ui.evaluate(leaked)).toEqual([]);
 
-  const globals = () =>
-    ['api', 'require', 'process', 'module', 'electron', 'ipcRenderer'].filter(
-      (name) => name in window,
-    );
-  expect(await ui.evaluate(globals)).toEqual(['api']);
-  expect(await claude.evaluate(globals)).toEqual([]);
-  expect(await gemini.evaluate(globals)).toEqual([]);
-});
-
-test('panes look like Chrome and send unknown links to the system browser', async () => {
-  const { claude } = await launch();
-  const userAgent = await claude.evaluate(() => navigator.userAgent);
-  expect(userAgent).toContain('Chrome/');
-  expect(userAgent).not.toMatch(/electron|dual/i);
-
-  await app.evaluate(({ shell }) => {
-    const opened: string[] = [];
-    Object.assign(globalThis, { opened });
-    shell.openExternal = async (url) => void opened.push(url);
-  });
-  await claude.evaluate(() => {
-    window.open('https://example.com/popup');
-    window.open('file:///etc/passwd');
-    location.href = 'https://example.com/navigate';
-  });
-  await expect
-    .poll(() => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened))
-    .toEqual(['https://example.com/popup', 'https://example.com/navigate']);
-  expect(claude.url()).toBe(`${origin}/claude`);
-  expect(app.windows()).toHaveLength(3);
-});
-
-test('the UI cannot be navigated away and rejects bad IPC payloads', async () => {
-  const { ui } = await launch();
   await ui.evaluate(() => {
     location.href = 'https://example.com/';
   });
   const result = await ui.evaluate(() =>
-    (window as unknown as { api: { setLayout(layout: string): Promise<unknown> } }).api
-      .setLayout('fullscreen')
+    (window as unknown as { api: { setWindowMode(mode: string): Promise<unknown> } }).api
+      .setWindowMode('fullscreen')
       .then(
         () => 'accepted',
         () => 'rejected',
@@ -200,72 +102,94 @@ test('the UI cannot be navigated away and rejects bad IPC payloads', async () =>
   expect(ui.url()).toContain('app://ui');
 });
 
-test('sign-in cookies survive a restart and are not shared between panes', async () => {
-  const first = await launch();
-  await first.claude.evaluate(() => {
-    document.cookie = 'session=claude; max-age=86400; path=/';
-  });
-  await app.close();
-
-  const second = await launch({ skipTutorial: false }); // already seen
-  expect(await second.claude.evaluate(() => document.cookie)).toBe('session=claude');
-  expect(await second.gemini.evaluate(() => document.cookie)).toBe('');
-  await expect(second.ui.getByRole('dialog')).toHaveCount(0);
-});
-
-test('the tutorial plays on first launch with the panes out of the way', async () => {
-  const { ui } = await launch({ skipTutorial: false });
+test('the tutorial plays on first launch only, and can be replayed', async () => {
+  const ui = await launch({ skipTutorial: false });
   const dialog = ui.getByRole('dialog', { name: 'Tutoriel' });
-  await expect(dialog).toBeVisible();
-  await expect.poll(paneVisibility).toEqual({ '/claude': false, '/gemini': false });
-
   const titles = new Set<string>();
-  const heading = dialog.getByRole('heading');
   const next = dialog.getByRole('button', { name: 'Suivant' });
+  await expect(next).toBeVisible();
   while (await next.isVisible()) {
-    titles.add(await heading.innerText());
+    titles.add(await dialog.getByRole('heading').innerText());
     await next.click();
   }
   expect(titles.size).toBe(7);
   await dialog.getByRole('button', { name: 'C’est parti !' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect.poll(paneVisibility).toEqual({ '/claude': true, '/gemini': true });
+  await app.close();
 
-  await ui.getByRole('button', { name: 'Comment ça marche ?' }).click();
-  await expect(dialog).toBeVisible();
+  const again = await launch({ skipTutorial: false });
+  await expect(again.getByRole('button', { name: 'Nouvelle vidéo' })).toBeVisible();
+  await expect(again.getByRole('dialog')).toHaveCount(0);
+  await again.getByRole('button', { name: 'Aide' }).click();
+  await expect(again.getByRole('dialog')).toBeVisible();
+});
+
+test('settings change the prepared messages, and bad ones cannot be saved', async () => {
+  const ui = await launch();
+  await ui.getByRole('button', { name: 'Réglages' }).click();
+  const plan = ui.getByLabel('Message à Claude : écrire la pub');
+  const save = ui.getByRole('button', { name: 'Enregistrer' });
+  await plan.fill('Sois drôle. {{product}}, {{prix}}');
+  await expect(ui.getByText('Il manque {{description}}')).toBeVisible();
+  await expect(ui.getByText('Mot inconnu : {{prix}}')).toBeVisible();
+  await expect(save).toBeDisabled();
+  await plan.fill('Sois drôle. {{product}} : {{description}}');
+  await save.click();
+  await expect(ui.getByText('Réglages enregistrés')).toBeVisible();
+
+  await ui.getByRole('button', { name: 'Mes vidéos' }).click();
+  await createProject(ui, 'Sac');
+  await expect(ui.getByText('Voir ou modifier le message')).toBeVisible();
+  const message = await draggedText(ui, 'écris ma pub');
+  expect(message).toMatch(/^Sois drôle\. Sac : Fait main à Fès, 450 DH\n/);
+  expect(message).toContain('"geminiPrompt"');
+
+  // One message can also be adjusted without touching the settings.
+  await ui.getByText('Voir ou modifier le message').click();
+  await ui.getByLabel('Message : écris ma pub').fill('Autre chose');
+  expect(await draggedText(ui, 'écris ma pub')).toBe('Autre chose');
+});
+
+test('a brief can be edited and a project deleted', async () => {
+  const ui = await launch();
+  await createProject(ui, 'Sac');
+  await ui.getByRole('button', { name: 'Modifier la demande' }).click();
+  await ui.getByLabel('Nom du produit').fill('Babouches');
+  await ui.locator('input[type=file]').setInputFiles(output('photo.png'));
+  await expect(ui.locator('.photos img')).toHaveCount(2);
+  await ui.getByRole('button', { name: 'Retirer photo.png' }).first().click();
+  await ui.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(ui.getByRole('heading', { name: 'Babouches' })).toBeVisible();
+  await expect(ui.locator('.thumbnails img')).toHaveCount(1);
+
+  await ui.getByRole('button', { name: 'Mes vidéos' }).click();
+  await ui.getByRole('button', { name: 'Supprimer Babouches' }).click();
+  await ui.getByRole('button', { name: 'Non, garder' }).click();
+  await ui.getByRole('button', { name: 'Supprimer Babouches' }).click();
+  await ui.getByRole('button', { name: 'Oui, supprimer' }).click();
+  await expect(ui.getByText('Aucun projet pour le moment')).toBeVisible();
+  expect(readdirSync(output('user-data', 'projects'))).toEqual([]);
 });
 
 test('makes a video from a brief, through Claude and Gemini', async () => {
   test.setTimeout(120_000);
-  const { ui, gemini } = await launch();
-  const photo = test.info().outputPath('photo.png');
-  execFileSync(FFMPEG, ['-f', 'lavfi', '-i', 'color=orange:s=300x300', '-frames:v', '1', photo], {
-    stdio: 'ignore',
-  });
+  const ui = await launch();
+  expect((await appWindow()).onTop).toBe(false);
+  await createProject(ui, 'Sac en cuir');
 
-  // Brief
-  await ui.getByRole('button', { name: 'Nouvelle vidéo' }).click();
-  await ui.getByLabel('Nom du produit').fill('Sac en cuir');
-  await ui.getByLabel('Que voulez-vous montrer ?').fill('Fait main à Fès, 450 DH');
-  await ui.locator('input[type=file]').setInputFiles(photo);
-  await ui.getByRole('button', { name: 'Commencer' }).click();
+  // Claude opens beside the app, which docks itself on top
+  await expect.poll(opened).toEqual(['claude.ai']);
+  await expect.poll(appWindow).toEqual({ width: 420, onTop: true });
+  await expect(ui.getByText('Claude s’ouvre dans Chrome')).toBeVisible();
 
-  // Claude's plan: the message is draggable text, the photo a draggable file
-  await expect.poll(paneVisibility).toEqual({ '/claude': true, '/gemini': false });
-  const message = ui.locator('.drag-card', { hasText: 'écris ma pub' });
-  await expect(message).toHaveAttribute('draggable', 'true');
-  const dragged = await message.evaluate((card) => {
-    const dataTransfer = new DataTransfer();
-    card.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer }));
-    return dataTransfer.getData('text/plain');
-  });
-  expect(dragged).toContain('Fait main à Fès, 450 DH');
-
+  // Dragging the photo drags the real file
   await app.evaluate(({ BrowserWindow }) => {
-    const ui = BrowserWindow.getAllWindows()[0]?.webContents;
-    if (ui) ui.startDrag = (item) => Object.assign(globalThis, { draggedFiles: item.files });
+    const contents = BrowserWindow.getAllWindows()[0]?.webContents;
+    if (contents) {
+      contents.startDrag = (item) => Object.assign(globalThis, { draggedFiles: item.files });
+    }
   });
-  await ui.locator('.drag-card', { hasText: 'Photo du produit' }).dispatchEvent('dragstart', {
+  await ui.locator('.drag-card', { hasText: 'Photos du produit' }).dispatchEvent('dragstart', {
     dataTransfer: await ui.evaluateHandle(() => new DataTransfer()),
   });
   await expect
@@ -280,22 +204,25 @@ test('makes a video from a brief, through Claude and Gemini', async () => {
   await submit.click();
   await expect(ui.getByRole('alert')).toContainText('incomplète');
   const shot = { durationSeconds: 3, description: 'Gros plan', geminiPrompt: 'A leather bag' };
-  await answer.fill(JSON.stringify({ hook: 'شوف', script: 'نص', shots: [shot, shot] }));
+  await answer.fill(JSON.stringify({ hook: 'شوف', script: 'نص الإعلان', shots: [shot, shot] }));
   await submit.click();
 
-  // Gemini's clips: downloads made in its pane fill the shots in order
-  await expect.poll(paneVisibility).toEqual({ '/claude': false, '/gemini': true });
+  // Gemini's clips: videos arriving in Downloads fill the shots in order
+  await expect.poll(opened).toEqual(['claude.ai', 'gemini.google.com']);
+  expect(await draggedText(ui, 'filme ce clip')).toBe('A leather bag');
+  const clip = output('clip.mp4');
+  ffmpeg(
+    ...source('testsrc2=s=720x1280:r=24:d=3'),
+    ...source('sine=d=3'),
+    ...['-pix_fmt', 'yuv420p', '-c:a', 'aac', clip],
+  );
   for (const number of [1, 2]) {
     await expect(ui.locator('.shots > li[data-done=true]')).toHaveCount(number - 1);
-    await gemini.evaluate(() => {
-      const link = document.createElement('a');
-      link.href = '/clip';
-      link.click();
-    });
+    copyFileSync(clip, output('downloads', `gemini-${number}.mp4`));
   }
 
   // Claude's edit: one still per clip is attached
-  await expect.poll(paneVisibility).toEqual({ '/claude': true, '/gemini': false });
+  await expect.poll(opened, { timeout: 15_000 }).toHaveLength(3);
   await expect(ui.locator('.thumbnails img')).toHaveCount(2);
   const cuts = [
     { shot: 1, start: 0, end: 1, motion: 'zoom-in', transition: 'cut', caption: 'شوف هاد الصاك' },
@@ -304,6 +231,16 @@ test('makes a video from a brief, through Claude and Gemini', async () => {
   ];
   await answer.fill(`\`\`\`json\n${JSON.stringify({ cuts })}\n\`\`\``);
   await submit.click();
+
+  // Sound: a short looped music and a voice-over longer than the video
+  await expect.poll(appWindow).toMatchObject({ onTop: false });
+  await expect(ui.getByText('نص الإعلان')).toBeVisible();
+  ffmpeg(...source('sine=f=220:d=1'), output('music.mp3'));
+  ffmpeg(...source('sine=f=880:d=12'), '-c:a', 'libopus', output('voice.opus'));
+  await ui.getByLabel('Déposez votre voix ici').setInputFiles(output('voice.opus'));
+  await expect(ui.getByText(/Votre voix dure 12 s, mais la vidéo 3 s/)).toBeVisible();
+  await ui.getByLabel('Déposez une musique ici').setInputFiles(output('music.mp3'));
+  await expect(ui.locator('.track')).toHaveCount(2);
 
   // The app's render
   await ui.getByRole('button', { name: 'Créer la vidéo' }).click();
@@ -318,7 +255,7 @@ test('makes a video from a brief, through Claude and Gemini', async () => {
   // 1 s + 1 s + the 1 s left in the 3 s clip
   await expect.poll(video).toEqual({ width: 1080, height: 1920, seconds: 3 });
 
-  const projects = test.info().outputPath('user-data', 'projects');
+  const projects = output('user-data', 'projects');
   const files = readdirSync(path.join(projects, readdirSync(projects)[0] ?? ''));
   expect(files.filter((file) => file.startsWith('render-'))).toEqual([]);
 });

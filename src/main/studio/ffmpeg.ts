@@ -14,7 +14,7 @@ function ffmpegPath(): string {
 function run(args: readonly string[]): Promise<{ code: number | null; log: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(ffmpegPath(), args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    const stop = () => child.kill();
+    const stop = () => child.kill('SIGKILL');
     app.once('will-quit', stop);
     let log = '';
     child.stderr.setEncoding('utf8');

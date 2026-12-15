@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { NotImplementedError } from '../../src/main/errors';
-import { ClaudeWebProvider } from '../../src/main/providers/ClaudeWebProvider';
-import { GeminiWebProvider } from '../../src/main/providers/GeminiWebProvider';
-import { selectors, selectorsSchema } from '../../src/main/providers/selectors';
 import {
   StubMessageRouter,
   resolveDestinations,
@@ -32,17 +29,5 @@ describe('MessageRouter', () => {
 
   it('is a stub that says so', async () => {
     await expect(new StubMessageRouter().route(message)).rejects.toThrow(NotImplementedError);
-  });
-});
-
-describe('providers', () => {
-  it('ships a valid selectors.json and requires every provider', () => {
-    expect(Object.keys(selectors).sort()).toEqual(['claude', 'gemini']);
-    expect(selectorsSchema.safeParse({ claude: selectors.claude }).success).toBe(false);
-  });
-
-  it('are stubs that say so', async () => {
-    await expect(new ClaudeWebProvider().sendPrompt()).rejects.toThrow(NotImplementedError);
-    await expect(new GeminiWebProvider().generateClip()).rejects.toThrow(NotImplementedError);
   });
 });

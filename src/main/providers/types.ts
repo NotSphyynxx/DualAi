@@ -1,9 +1,12 @@
 import type { ProviderId } from '../../shared/ipc';
 
-/** A chat AI reached through its web app. */
+// Not implemented. Today the user carries messages between the assistants by hand. An automated
+// version must use the official APIs, never the claude.ai or gemini.google.com pages.
+
+/** A chat AI. */
 export interface AIProvider {
   readonly id: ProviderId;
-  /** Types the prompt into the page and submits it. */
+  /** Sends the prompt. */
   sendPrompt(text: string): Promise<void>;
   /** Waits for the current answer to finish and returns its text. */
   readLastAnswer(): Promise<string>;

@@ -20,9 +20,9 @@ export function resolveDestinations(target: RoutedMessage['target']): Destinatio
   return target === 'both' ? ['claude', 'gemini'] : [target];
 }
 
-// TODO(session: "Ask both"): deliver through the AIProvider of each destination.
+// TODO(session: API automation): deliver through the AIProvider of each destination.
 // TODO(session: Seedance): deliver 'seedance' through a VideoProvider.
-// TODO(session: video pipeline): deliver 'local' to the ffmpeg renderer.
+// TODO(session: API automation): deliver 'local' to StudioService.
 export class StubMessageRouter implements MessageRouter {
   async route(message: RoutedMessage): Promise<void> {
     const { target } = routedMessageSchema.parse(message);

@@ -22,22 +22,22 @@ const outputSchema = z.object({
 /** Claude as director: turns the owner's brief into a script and a shot list. */
 export const adPlanSkill: Skill<typeof outputSchema, AdPlan> = {
   id: 'ad-plan',
-  promptTemplate: `You are the director of a short vertical (9:16) video ad for a Moroccan online shop.
+  promptTemplate: `Tu es le réalisateur d'une courte publicité vidéo verticale (9:16) pour une boutique en ligne marocaine.
 
-Product: {{product}}
-What the owner wants: {{description}}
-The product photo is attached to this message, if there is one.
+Produit : {{product}}
+Ce que veut le propriétaire : {{description}}
+La photo du produit est jointe à ce message.
 
-Plan an ad of 15 to 25 seconds made of 3 or 4 shots. Another AI (Gemini) will generate each shot
-separately from the same product photo, so each geminiPrompt must stand on its own.
-
-Rules:
-- hook and script: Moroccan Darija in Arabic script
+Prépare une publicité de 15 à 25 secondes, en 3 ou 4 plans.
+- L'accroche et le script sont en darija marocaine, en alphabet arabe.
+- N'affirme rien sur le produit que le propriétaire n'a pas dit.`,
+  answerFormat: `Another AI (Gemini) will generate each shot separately from the same product photo, so each
+geminiPrompt must stand on its own.
+- hook: the opening line. script: the full voice-over text
 - description: one short sentence in simple French, for the shop owner
 - geminiPrompt: in English. Describe the scene, light, camera move and ambient sound. Ask to keep the
   product identical to the photo, in vertical 9:16, with no text on screen and no speech
-- durationSeconds: 8 at most
-- Only make claims about the product that the owner gave you
+- durationSeconds: 8 at most, and 8 shots at most
 
 Answer with this JSON only, in a code block:
 {

@@ -28,6 +28,8 @@ describe('fitCut', () => {
   });
 });
 
+const silent = { musicPath: null, voicePath: null };
+
 describe('buildRenderArgs', () => {
   it('numbers inputs correctly when only some cuts have captions', () => {
     const args = buildRenderArgs(
@@ -35,6 +37,7 @@ describe('buildRenderArgs', () => {
         { clip, cut, captionPath: '/caption.png' },
         { clip: { ...clip, hasAudio: false }, cut, captionPath: null },
       ],
+      silent,
       '/out.mp4',
     );
     const graph = args[args.indexOf('-filter_complex') + 1];
@@ -45,6 +48,27 @@ describe('buildRenderArgs', () => {
     expect(graph).not.toContain('[2:a');
     expect(graph).toContain('concat=n=2');
     expect(args.at(-1)).toBe('/out.mp4');
+  });
+});
+
+describe('soundtrack', () => {
+  const graph = (soundtrack: { musicPath: string | null; voicePath: string | null }) => {
+    const args = buildRenderArgs([{ clip, cut, captionPath: null }], soundtrack, '/out.mp4');
+    return args[args.indexOf('-filter_complex') + 1];
+  };
+
+  it('keeps the clips at full volume when there is nothing else', () => {
+    expect(graph(silent)).toContain('[clips]volume=1[');
+    expect(graph(silent)).toContain('amix=inputs=1');
+  });
+
+  it('puts the voice in front of the clips and the music', () => {
+    const both = graph({ musicPath: '/m.mp3', voicePath: '/v.opus' });
+    expect(both).toContain('[clips]volume=0.25[');
+    expect(both).toContain('[1:a:0]');
+    expect(both).toContain('volume=0.18');
+    expect(both).toContain('[2:a:0]');
+    expect(both).toContain('amix=inputs=3');
   });
 });
 
@@ -60,10 +84,11 @@ describe('parseProbe', () => {
 });
 
 describe('mediaTypeOf', () => {
-  it('uses the extension, then the MIME type', () => {
+  it('recognises files by extension', () => {
     expect(mediaTypeOf('A.MP4')).toEqual({ extension: '.mp4', kind: 'video' });
-    expect(mediaTypeOf('download', 'image/png')).toEqual({ extension: '.png', kind: 'image' });
-    expect(mediaTypeOf('virus.exe', 'application/octet-stream')).toBeNull();
+    expect(mediaTypeOf('PTT-1.opus')).toEqual({ extension: '.opus', kind: 'audio' });
+    expect(mediaTypeOf('clip.mp4.crdownload')).toBeNull();
+    expect(mediaTypeOf('virus.exe')).toBeNull();
     expect(mediaTypeOf('x.constructor')).toBeNull();
   });
 });

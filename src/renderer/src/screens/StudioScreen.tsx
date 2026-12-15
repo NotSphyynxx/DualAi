@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { PaneLayout, Project } from '../../../shared/ipc';
+import type { Project } from '../../../shared/ipc';
 import { ClaudeStepView } from '../studio/ClaudeStepView';
 import { ClipsStep } from '../studio/ClipsStep';
 import { RenderStep } from '../studio/RenderStep';
 
 const STEPS = ['plan', 'clips', 'edit', 'render'] as const;
 type Step = (typeof STEPS)[number];
-
-const STEP_LAYOUT: Record<Step, PaneLayout> = {
-  plan: 'claude',
-  clips: 'gemini',
-  edit: 'claude',
-  render: 'hidden',
-};
 
 function currentStep(project: Project): Step {
   if (!project.plan) return 'plan';
@@ -24,11 +17,12 @@ function currentStep(project: Project): Step {
 interface Props {
   project: Project;
   onChange: (project: Project) => void;
-  onLayout: (layout: PaneLayout) => void;
-  onBack: () => void;
+  /** Whether the current step needs an assistant beside the app. */
+  onDock: (docked: boolean) => void;
+  onEditBrief: () => void;
 }
 
-export function StudioScreen({ project, onChange, onLayout, onBack }: Props) {
+export function StudioScreen({ project, onChange, onDock, onEditBrief }: Props) {
   const { t } = useTranslation();
   const current = currentStep(project);
   /** A finished step the user reopened. Any progress returns to the current step. */
@@ -40,11 +34,7 @@ export function StudioScreen({ project, onChange, onLayout, onBack }: Props) {
     onChange(next);
   };
 
-  // Downloads made in the panes land in this project while it is open.
-  useEffect(() => {
-    void window.api.setCapture(project.id);
-    return () => void window.api.setCapture(null);
-  }, [project.id]);
+  // A downloaded clip was added to the project.
   useEffect(
     () =>
       window.api.onProjectChanged((next) => {
@@ -53,14 +43,17 @@ export function StudioScreen({ project, onChange, onLayout, onBack }: Props) {
     [project.id, onChange],
   );
 
-  useEffect(() => onLayout(STEP_LAYOUT[shown]), [shown, onLayout]);
+  useEffect(() => {
+    onDock(shown !== 'render');
+    return () => onDock(false);
+  }, [shown, onDock]);
 
   return (
     <>
-      <button type="button" className="quiet back" onClick={onBack}>
-        {t('projects.back')}
-      </button>
       <h1>{project.name}</h1>
+      <button type="button" className="quiet edit-brief" onClick={onEditBrief}>
+        {t('studio.editBrief')}
+      </button>
       <ol className="steps">
         {STEPS.map((step, index) => {
           const done = index < STEPS.indexOf(current);

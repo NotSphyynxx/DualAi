@@ -19,6 +19,11 @@ export interface Segment {
   captionPath: string | null;
 }
 
+export interface Soundtrack {
+  musicPath: string | null;
+  voicePath: string | null;
+}
+
 /** Fits a cut inside its clip: Claude may plan slightly past the real end. */
 export function fitCut(cut: Cut, clipSeconds: number): { start: number; duration: number } {
   const start = cut.start < clipSeconds - 0.2 ? cut.start : 0;
@@ -40,13 +45,27 @@ function motionFilter(motion: Motion, duration: number): string | null {
   return `scale=${WIDTH * 2}:${HEIGHT * 2},zoompan=${expressions[motion]}:d=1:s=${WIDTH}x${HEIGHT}:fps=${FPS}`;
 }
 
-export function buildRenderArgs(segments: readonly Segment[], output: string): string[] {
+const STEREO = 'aresample=48000,aformat=channel_layouts=stereo';
+
+/** Loudness of each track. The voice leads; without one, the clips' own sound stays in front. */
+function volumes({ musicPath, voicePath }: Soundtrack): { clips: number; music: number } {
+  if (voicePath) return { clips: 0.25, music: 0.18 };
+  return { clips: musicPath ? 0.7 : 1, music: 0.35 };
+}
+
+export function buildRenderArgs(
+  segments: readonly Segment[],
+  soundtrack: Soundtrack,
+  output: string,
+): string[] {
   const inputs: string[] = [];
   const filters: string[] = [];
   let inputCount = 0;
+  let total = 0;
 
   segments.forEach(({ clip, cut, captionPath }, index) => {
     const { start, duration } = fitCut(cut, clip.durationSeconds);
+    total += duration;
     const seconds = duration.toFixed(3);
     const clipInput = inputCount++;
     inputs.push('-ss', start.toFixed(3), '-t', seconds, '-i', clip.path);
@@ -75,14 +94,35 @@ export function buildRenderArgs(segments: readonly Segment[], output: string): s
       filters.push(`[${clipInput}:v]${video.join(',')},${finish}[v${index}]`);
     }
 
-    const audio = clip.hasAudio
-      ? `[${clipInput}:a:0]aresample=48000,aformat=channel_layouts=stereo,apad`
-      : 'anullsrc=r=48000:cl=stereo';
+    const audio = clip.hasAudio ? `[${clipInput}:a:0]${STEREO},apad` : 'anullsrc=r=48000:cl=stereo';
     filters.push(`${audio},atrim=0:${seconds},asetpts=PTS-STARTPTS[a${index}]`);
   });
 
   const streams = segments.map((_segment, index) => `[v${index}][a${index}]`).join('');
-  filters.push(`${streams}concat=n=${segments.length}:v=1:a=1[video][audio]`);
+  filters.push(`${streams}concat=n=${segments.length}:v=1:a=1[video][clips]`);
+
+  const { musicPath, voicePath } = soundtrack;
+  const volume = volumes(soundtrack);
+  const tracks = ['[clipsLevel]'];
+  filters.push(`[clips]volume=${volume.clips}[clipsLevel]`);
+  if (musicPath) {
+    inputs.push('-i', musicPath);
+    const length = total.toFixed(3);
+    const fadeStart = Math.max(0, total - 1).toFixed(3);
+    filters.push(
+      // Looped here, not with -stream_loop, which makes ffmpeg 6 hang instead of exiting.
+      `[${inputCount++}:a:0]${STEREO},atrim=0:${length},aloop=loop=-1:size=2147483647,atrim=0:${length},volume=${volume.music},afade=t=out:st=${fadeStart}:d=1[music]`,
+    );
+    tracks.push('[music]');
+  }
+  if (voicePath) {
+    inputs.push('-i', voicePath);
+    filters.push(`[${inputCount++}:a:0]${STEREO},apad,atrim=0:${total.toFixed(3)}[voice]`);
+    tracks.push('[voice]');
+  }
+  filters.push(
+    `${tracks.join('')}amix=inputs=${tracks.length}:duration=first:normalize=0,alimiter=limit=0.95[audio]`,
+  );
 
   return [
     ...['-hide_banner', '-nostdin', '-y'],
