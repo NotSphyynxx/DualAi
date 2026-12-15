@@ -1,6 +1,14 @@
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import path from 'node:path';
+
+const FFMPEG = path.resolve(
+  'node_modules/ffmpeg-static',
+  process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg',
+);
 
 // Local pages stand in for claude.ai and gemini.google.com: tests need no account or network.
 let server: Server;
@@ -8,7 +16,15 @@ let origin: string;
 let app: ElectronApplication;
 
 test.beforeAll(async () => {
+  let clip: Buffer | undefined;
   server = createServer((request, response) => {
+    if (request.url === '/clip') {
+      clip ??= makeClip();
+      response.setHeader('Content-Type', 'video/mp4');
+      response.setHeader('Content-Disposition', 'attachment; filename="gemini.mp4"');
+      response.end(clip);
+      return;
+    }
     response.setHeader('Content-Type', 'text/html');
     response.end(`<title>fixture ${request.url}</title>`);
   });
@@ -18,7 +34,26 @@ test.beforeAll(async () => {
 
 test.afterAll(() => server.close());
 
-async function launch(): Promise<{ ui: Page; claude: Page; gemini: Page }> {
+/** A real 3 s video with sound, like the ones Gemini makes. */
+function makeClip(): Buffer {
+  const file = test.info().outputPath('clip.mp4');
+  const inputs = ['testsrc2=s=720x1280:r=24:d=3', 'sine=d=3'].flatMap((i) => [
+    '-f',
+    'lavfi',
+    '-i',
+    i,
+  ]);
+  execFileSync(FFMPEG, [...inputs, '-pix_fmt', 'yuv420p', '-c:a', 'aac', file], {
+    stdio: 'ignore',
+  });
+  return readFileSync(file);
+}
+
+async function launch({ skipTutorial = true } = {}): Promise<{
+  ui: Page;
+  claude: Page;
+  gemini: Page;
+}> {
   const env = { ...process.env } as Record<string, string>;
   delete env['ELECTRON_RENDERER_URL'];
   app = await _electron.launch({
@@ -36,8 +71,17 @@ async function launch(): Promise<{ ui: Page; claude: Page; gemini: Page }> {
     await page.waitForLoadState();
     return page;
   };
+  const ui = await find('app://ui');
+  const skip = ui.getByRole('button', { name: 'Passer' });
+  if (skipTutorial) {
+    await skip.click();
+    await expect(ui.getByRole('button', { name: 'Les deux' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  }
   return {
-    ui: await find('app://ui'),
+    ui,
     claude: await find('/claude'),
     gemini: await find('/gemini'),
   };
@@ -163,7 +207,118 @@ test('sign-in cookies survive a restart and are not shared between panes', async
   });
   await app.close();
 
-  const second = await launch();
+  const second = await launch({ skipTutorial: false }); // already seen
   expect(await second.claude.evaluate(() => document.cookie)).toBe('session=claude');
   expect(await second.gemini.evaluate(() => document.cookie)).toBe('');
+  await expect(second.ui.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the tutorial plays on first launch with the panes out of the way', async () => {
+  const { ui } = await launch({ skipTutorial: false });
+  const dialog = ui.getByRole('dialog', { name: 'Tutoriel' });
+  await expect(dialog).toBeVisible();
+  await expect.poll(paneVisibility).toEqual({ '/claude': false, '/gemini': false });
+
+  const titles = new Set<string>();
+  const heading = dialog.getByRole('heading');
+  const next = dialog.getByRole('button', { name: 'Suivant' });
+  while (await next.isVisible()) {
+    titles.add(await heading.innerText());
+    await next.click();
+  }
+  expect(titles.size).toBe(7);
+  await dialog.getByRole('button', { name: 'C’est parti !' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(paneVisibility).toEqual({ '/claude': true, '/gemini': true });
+
+  await ui.getByRole('button', { name: 'Comment ça marche ?' }).click();
+  await expect(dialog).toBeVisible();
+});
+
+test('makes a video from a brief, through Claude and Gemini', async () => {
+  test.setTimeout(120_000);
+  const { ui, gemini } = await launch();
+  const photo = test.info().outputPath('photo.png');
+  execFileSync(FFMPEG, ['-f', 'lavfi', '-i', 'color=orange:s=300x300', '-frames:v', '1', photo], {
+    stdio: 'ignore',
+  });
+
+  // Brief
+  await ui.getByRole('button', { name: 'Nouvelle vidéo' }).click();
+  await ui.getByLabel('Nom du produit').fill('Sac en cuir');
+  await ui.getByLabel('Que voulez-vous montrer ?').fill('Fait main à Fès, 450 DH');
+  await ui.locator('input[type=file]').setInputFiles(photo);
+  await ui.getByRole('button', { name: 'Commencer' }).click();
+
+  // Claude's plan: the message is draggable text, the photo a draggable file
+  await expect.poll(paneVisibility).toEqual({ '/claude': true, '/gemini': false });
+  const message = ui.locator('.drag-card', { hasText: 'écris ma pub' });
+  await expect(message).toHaveAttribute('draggable', 'true');
+  const dragged = await message.evaluate((card) => {
+    const dataTransfer = new DataTransfer();
+    card.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer }));
+    return dataTransfer.getData('text/plain');
+  });
+  expect(dragged).toContain('Fait main à Fès, 450 DH');
+
+  await app.evaluate(({ BrowserWindow }) => {
+    const ui = BrowserWindow.getAllWindows()[0]?.webContents;
+    if (ui) ui.startDrag = (item) => Object.assign(globalThis, { draggedFiles: item.files });
+  });
+  await ui.locator('.drag-card', { hasText: 'Photo du produit' }).dispatchEvent('dragstart', {
+    dataTransfer: await ui.evaluateHandle(() => new DataTransfer()),
+  });
+  await expect
+    .poll(() =>
+      app.evaluate(() => (globalThis as unknown as { draggedFiles?: string[] }).draggedFiles),
+    )
+    .toEqual([expect.stringMatching(/projects.+\.png$/)]);
+
+  const answer = ui.getByPlaceholder('Collez la réponse ici');
+  const submit = ui.getByRole('button', { name: 'Valider la réponse' });
+  await answer.fill('Voici votre plan');
+  await submit.click();
+  await expect(ui.getByRole('alert')).toContainText('incomplète');
+  const shot = { durationSeconds: 3, description: 'Gros plan', geminiPrompt: 'A leather bag' };
+  await answer.fill(JSON.stringify({ hook: 'شوف', script: 'نص', shots: [shot, shot] }));
+  await submit.click();
+
+  // Gemini's clips: downloads made in its pane fill the shots in order
+  await expect.poll(paneVisibility).toEqual({ '/claude': false, '/gemini': true });
+  for (const number of [1, 2]) {
+    await expect(ui.locator('.shots > li[data-done=true]')).toHaveCount(number - 1);
+    await gemini.evaluate(() => {
+      const link = document.createElement('a');
+      link.href = '/clip';
+      link.click();
+    });
+  }
+
+  // Claude's edit: one still per clip is attached
+  await expect.poll(paneVisibility).toEqual({ '/claude': true, '/gemini': false });
+  await expect(ui.locator('.thumbnails img')).toHaveCount(2);
+  const cuts = [
+    { shot: 1, start: 0, end: 1, motion: 'zoom-in', transition: 'cut', caption: 'شوف هاد الصاك' },
+    { shot: 2, start: 1, end: 2, motion: 'pan-left', transition: 'fade', caption: '' },
+    { shot: 1, start: 2, end: 9, motion: 'none', transition: 'cut', caption: 'Commandez' },
+  ];
+  await answer.fill(`\`\`\`json\n${JSON.stringify({ cuts })}\n\`\`\``);
+  await submit.click();
+
+  // The app's render
+  await ui.getByRole('button', { name: 'Créer la vidéo' }).click();
+  const player = ui.locator('.final video');
+  await expect(player).toBeVisible({ timeout: 90_000 });
+  const video = () =>
+    player.evaluate((element: HTMLVideoElement) => ({
+      width: element.videoWidth,
+      height: element.videoHeight,
+      seconds: Math.round(element.duration * 5) / 5,
+    }));
+  // 1 s + 1 s + the 1 s left in the 3 s clip
+  await expect.poll(video).toEqual({ width: 1080, height: 1920, seconds: 3 });
+
+  const projects = test.info().outputPath('user-data', 'projects');
+  const files = readdirSync(path.join(projects, readdirSync(projects)[0] ?? ''));
+  expect(files.filter((file) => file.startsWith('render-'))).toEqual([]);
 });
