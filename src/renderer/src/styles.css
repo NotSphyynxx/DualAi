@@ -1,0 +1,82 @@
+/* Use logical properties only (inline/block, start/end) so the UI mirrors in RTL. */
+:root {
+  color-scheme: dark;
+  --background: #16171a;
+  --surface: #24262b;
+  --text: #f2f3f5;
+  --muted: #a3a7b0;
+  --accent: #ffb454;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+body {
+  margin: 0;
+}
+
+.top-bar {
+  box-sizing: border-box;
+  block-size: var(--top-bar-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.switcher {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.switcher button {
+  min-inline-size: 96px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.switcher button:hover {
+  color: var(--text);
+}
+
+.switcher button[aria-pressed='true'] {
+  color: var(--background);
+  background: var(--accent);
+  font-weight: 600;
+}
+
+.switcher button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.projects {
+  padding: 24px 32px;
+}
+
+.projects h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.empty {
+  margin-block-start: 18vh;
+  text-align: center;
+  font-size: 1.125rem;
+}
+
+.empty p {
+  margin-block: 0 8px;
+}
+
+.empty .hint {
+  font-size: 1rem;
+  color: var(--muted);
+}
