@@ -1,0 +1,179 @@
+{
+  "topBar": {
+    "home": "Mes vidéos",
+    "settings": "Réglages",
+    "help": "Aide"
+  },
+  "projects": {
+    "title": "Mes vidéos",
+    "loading": "Chargement…",
+    "empty": "Aucun projet pour le moment",
+    "emptyHint": "Créez votre première vidéo publicitaire.",
+    "error": "Impossible de charger vos projets. Fermez puis rouvrez ce panneau.",
+    "new": "Nouvelle vidéo",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer « {{name}} » et ses clips ?",
+    "deleteYes": "Oui, supprimer",
+    "deleteNo": "Non, garder",
+    "deleteError": "La vidéo n’a pas pu être supprimée. Réessayez."
+  },
+  "brief": {
+    "title": "Nouvelle vidéo",
+    "name": "Nom du produit",
+    "namePlaceholder": "Sac en cuir fait main",
+    "description": "Que voulez-vous montrer ?",
+    "descriptionPlaceholder": "Pour qui, le prix, la livraison, l’ambiance…",
+    "photo": "Photos du produit",
+    "photoDrop": "Déposez une photo ici, ou cliquez pour la choisir",
+    "create": "Créer ma vidéo",
+    "cancel": "Annuler",
+    "error": "L’enregistrement a échoué. Réessayez.",
+    "editTitle": "Modifier la demande",
+    "photoMore": "Ajouter une photo",
+    "photoRemove": "Retirer {{name}}",
+    "save": "Enregistrer",
+    "planHint": "Pour utiliser vos changements, cliquez ensuite sur « Tout refaire »."
+  },
+  "studio": {
+    "shot": "Clip {{number}}",
+    "redo": "Refaire ce clip",
+    "editBrief": "Modifier la demande",
+    "restart": "Tout refaire",
+    "plan": "La pub",
+    "team": "Ce que fait l’équipe",
+    "result": "Votre vidéo",
+    "save": "Enregistrer la vidéo",
+    "change": "Que faut-il changer ?",
+    "changePlaceholder": "Ex. : un début plus rapide, le prix plus gros…",
+    "askClaude": "Demander à Claude",
+    "soundChanged": "J’ai changé la voix ou la musique : adapte le rythme et le niveau du son.",
+    "sound": "Le son",
+    "voice": "Votre voix",
+    "voiceHint": "Facultatif. Enregistrez ce texte avec votre téléphone, puis ajoutez le fichier :",
+    "voiceFile": "Déposez votre voix ici, ou cliquez pour choisir le fichier",
+    "music": "Musique",
+    "musicHint": "Facultatif. Utilisez une musique que vous avez le droit de diffuser.",
+    "musicFile": "Déposez une musique ici, ou cliquez pour la choisir",
+    "removeSound": "Retirer",
+    "error": "Une erreur est survenue. Réessayez.",
+    "phase": {
+      "signin": "{{assistant}} attend quelque chose de vous : connectez-vous dans l’onglet ouvert, et le travail continuera tout seul.",
+      "byHand": "Le message est écrit dans {{assistant}}, mais il n’est pas parti. Vérifiez les photos, puis cliquez sur Envoyer."
+    },
+    "keepOpen": "Tout se fait tout seul. Gardez ce panneau et l’onglet ouverts.",
+    "pause": "Mettre en pause",
+    "resume": "Continuer",
+    "retry": "Réessayer",
+    "nextJob": "En pause. Ensuite : {{job}}",
+    "problems": {
+      "noAnswer": "{{assistant}} ne répond pas. Regardez son onglet : vous avez peut-être atteint une limite.",
+      "badAnswer": "La réponse de {{assistant}} est inutilisable, même après une deuxième demande.",
+      "noVideo": "Gemini n’a pas fait de vidéo. Votre compte a peut-être atteint sa limite du jour.",
+      "closed": "L’onglet de {{assistant}} a été fermé.",
+      "failed": "Une erreur est survenue. Réessayez."
+    },
+    "byHand": "Faire cette étape à la main",
+    "dropClip": "Déposez la vidéo de ce clip ici",
+    "pasteAnswer": "Collez ici la réponse de Claude",
+    "submit": "Utiliser cette réponse",
+    "unusable": "Cela ne peut pas être utilisé. Vérifiez, puis réessayez."
+  },
+  "tutorial": {
+    "label": "Tutoriel",
+    "next": "Suivant",
+    "previous": "Retour",
+    "skip": "Passer",
+    "start": "C’est parti !",
+    "progress": "Étape {{current}} sur {{total}}",
+    "you": "Vous",
+    "app": "Dual AI",
+    "video": "Vidéo",
+    "connect": "Connexion",
+    "tokens": {
+      "brief": "Mon idée",
+      "message": "Idée",
+      "answer": "Montage",
+      "clip": "Clips",
+      "scenes": "Scènes"
+    },
+    "slides": {
+      "welcome": {
+        "title": "Votre équipe de tournage",
+        "text": "Vous donnez l’idée. Claude et Gemini font la pub ensemble, tout seuls."
+      },
+      "connect": {
+        "title": "Connectez-vous une seule fois",
+        "text": "Claude et Gemini s’ouvrent dans vos onglets Chrome, avec vos comptes habituels."
+      },
+      "brief": {
+        "title": "Dites ce que vous vendez",
+        "text": "Écrivez votre idée, ajoutez des photos du produit, puis cliquez sur « Créer ma vidéo »."
+      },
+      "toClaude": {
+        "title": "Claude écrit la pub",
+        "text": "Dual AI lui envoie votre idée et vos photos. Vous n’avez rien à faire."
+      },
+      "fromClaude": {
+        "title": "Claude fait le montage",
+        "text": "Il choisit les coupes, les mouvements, les titres animés et le son, puis regarde le résultat et le corrige."
+      },
+      "toGemini": {
+        "title": "Gemini filme",
+        "text": "Il reçoit les scènes de Claude et tourne chaque clip."
+      },
+      "fromGemini": {
+        "title": "Claude vérifie",
+        "text": "Il regarde les clips. Si un clip est raté, Gemini le refait."
+      },
+      "final": {
+        "title": "Votre pub est prête",
+        "text": "Un détail à changer ? Écrivez-le, et Claude refait le montage. Si une carte brille, c’est à vous !"
+      }
+    }
+  },
+  "assistants": {
+    "claude": "Claude",
+    "gemini": "Gemini"
+  },
+  "settings": {
+    "title": "Réglages",
+    "intro": "Changez ici les messages préparés pour Claude et Gemini.",
+    "plan": "Message à Claude : écrire la pub",
+    "clip": "Message à Gemini : filmer un clip",
+    "edit": "Message à Claude : faire le montage",
+    "variables": "Ces mots sont remplacés automatiquement :",
+    "vars": {
+      "product": "le nom du produit",
+      "description": "ce que vous voulez montrer",
+      "prompt": "la scène décrite par Claude",
+      "clips": "la liste des clips",
+      "hook": "l’accroche de Claude",
+      "script": "le script de Claude",
+      "sound": "le son disponible"
+    },
+    "formatNote": "Le format de réponse nécessaire est ajouté automatiquement.",
+    "missing": "Il manque {{names}}",
+    "unknown": "Mot inconnu : {{names}}",
+    "reset": "Remettre le message d’origine",
+    "save": "Enregistrer",
+    "saved": "Réglages enregistrés",
+    "error": "Les réglages n’ont pas pu être enregistrés. Réessayez."
+  },
+  "connect": {
+    "title": "Connectez Claude et Gemini",
+    "text": "Utilisez vos comptes habituels. Si vous êtes déjà connecté dans Chrome, il n’y a rien à faire.",
+    "open": "Ouvrir {{assistant}}",
+    "done": "✓ Connecté",
+    "notice": "Dual AI envoie les messages et lit les réponses à votre place, dans les onglets qu’il ouvre. Les règles de Claude et de Gemini limitent ce type d’automatisation : votre compte pourrait être limité ou suspendu. Vous pouvez mettre en pause à tout moment.",
+    "agree": "J’ai compris, continuer"
+  },
+  "jobs": {
+    "plan": "Claude écrit la pub",
+    "film": "Gemini filme le clip {{number}} sur {{total}}",
+    "review": "Claude regarde les clips",
+    "edit": "Claude fait le montage",
+    "render": "Création de la vidéo",
+    "check": "Claude vérifie la vidéo",
+    "revise": "Claude fait vos changements"
+  }
+}

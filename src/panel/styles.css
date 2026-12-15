@@ -1,0 +1,543 @@
+/* Use logical properties only (inline/block, start/end) so the UI mirrors in RTL. */
+:root {
+  color-scheme: dark;
+  --background: #16171a;
+  --surface: #24262b;
+  --text: #f2f3f5;
+  --muted: #a3a7b0;
+  --accent: #ffb454;
+  --top-bar-height: 56px;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+.top-bar {
+  box-sizing: border-box;
+  block-size: var(--top-bar-height);
+  display: flex;
+  align-items: center;
+  padding-inline: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+.drop-zone:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+button.primary,
+.button.primary,
+button.secondary,
+button.danger,
+button.quiet {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+}
+
+button.primary,
+.button.primary {
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 600;
+}
+
+button.primary:disabled {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+button.secondary {
+  background: #363941;
+  color: var(--text);
+}
+
+button.danger {
+  background: #c8412f;
+  color: #fff;
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--muted);
+}
+
+button.quiet:hover {
+  color: var(--text);
+}
+
+/* "Do this next": the one thing the tutorial teaches users to look for. */
+.glow {
+  animation: glow 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 0 1px rgb(255 180 84 / 45%);
+  }
+  to {
+    box-shadow: 0 0 0 3px rgb(255 180 84 / 90%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+}
+
+[role='alert'] {
+  color: #ff9d8a;
+}
+
+.panel {
+  box-sizing: border-box;
+  block-size: calc(100vh - var(--top-bar-height));
+  overflow-y: auto;
+  /* Centers a readable column when the window is wide, and fills it in the side panel. */
+  padding: 8px max(20px, calc((100% - 640px) / 2)) 32px;
+}
+
+.panel h1 {
+  margin: 0 0 16px;
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.panel p {
+  margin-block: 0 8px;
+}
+
+.panel ol,
+.panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.empty {
+  margin-block: 12vh 24px;
+}
+
+.hint {
+  color: var(--muted);
+}
+
+.panel .project-list {
+  margin-block-start: 20px;
+}
+
+.project-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+
+.project-list .confirm {
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.project-list .confirm p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+button.project {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.brief,
+.brief label,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.brief {
+  gap: 18px;
+}
+
+.brief h1 {
+  margin: 0;
+}
+
+.panel input:not([type='file']),
+.panel textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 10px 12px;
+  border: 1px solid #3a3d45;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.field .drop-zone,
+.drop-zone {
+  display: grid;
+  place-items: center;
+  min-block-size: 96px;
+  padding: 12px;
+  border: 2px dashed #4a4e58;
+  border-radius: 10px;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop-zone[data-over='true'] {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.drop-zone input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel .photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.photos li {
+  position: relative;
+}
+
+.photos img {
+  display: block;
+  inline-size: 96px;
+  block-size: 96px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.photos button {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  inline-size: 26px;
+  block-size: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+}
+
+details {
+  margin-block-start: 10px;
+}
+
+summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+details textarea {
+  margin-block-start: 8px;
+}
+
+.sound {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-block: 4px 16px;
+}
+
+.sound > div {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #1d1f23;
+}
+
+.sound p,
+.sound h2 {
+  margin: 0;
+}
+
+.track audio {
+  inline-size: 100%;
+}
+
+.settings,
+.template {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.settings {
+  gap: 28px;
+}
+
+.settings p,
+.settings h1 {
+  margin: 0;
+}
+
+.template .quiet {
+  align-self: flex-start;
+  padding-inline: 0;
+}
+
+.panel textarea[aria-invalid='true'] {
+  border-color: #ff9d8a;
+}
+
+.variables li {
+  margin-block-end: 4px;
+  color: var(--muted);
+}
+
+.variables code {
+  color: var(--accent);
+}
+
+.save-bar {
+  position: sticky;
+  inset-block-end: -32px;
+  align-items: center;
+  padding-block: 12px;
+  background: var(--background);
+}
+
+.final {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-block-end: 12px;
+}
+
+.final video {
+  max-inline-size: 100%;
+  max-block-size: 58vh;
+  border-radius: 12px;
+}
+
+.button {
+  text-decoration: none;
+}
+
+progress {
+  inline-size: 100%;
+  accent-color: var(--accent);
+}
+
+.panel .connect {
+  margin-block: 16px;
+}
+
+.connect li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.project-actions {
+  margin-block: -10px 12px;
+}
+
+.project-actions button {
+  padding-inline: 0 10px;
+}
+
+.panel section {
+  margin-block-end: 22px;
+}
+
+.panel blockquote {
+  margin: 0 0 12px;
+  max-block-size: 160px;
+  overflow-y: auto;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.activity,
+.change,
+.notice {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.activity time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity button.quiet {
+  padding-inline: 0;
+}
+
+.spinner {
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-end: 8px;
+  border: 2px solid var(--accent);
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-block-end: 22px;
+}
+
+.change label {
+  display: grid;
+  gap: 6px;
+}
+
+.notes li {
+  margin-block-end: 8px;
+  color: var(--muted);
+}
+
+.notes b {
+  color: var(--accent);
+}
+
+.shots > li {
+  display: flex;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+
+.shots video,
+.no-clip {
+  flex: none;
+  inline-size: 90px;
+  aspect-ratio: 9 / 16;
+  border-radius: 8px;
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.shots button.quiet {
+  padding: 0;
+}
+
+.tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 24px;
+  background: var(--background);
+  outline: none;
+}
+
+.tutorial-text {
+  max-inline-size: 560px;
+  min-block-size: 112px;
+  text-align: center;
+}
+
+.tutorial-text h1 {
+  margin: 0 0 10px;
+  font-size: 2rem;
+}
+
+.tutorial-text p {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.tutorial-progress {
+  display: flex;
+  gap: 8px;
+}
+
+.tutorial-progress span {
+  inline-size: 28px;
+  block-size: 6px;
+  border-radius: 3px;
+  background: #3a3d45;
+}
+
+.tutorial-progress span[data-active='true'] {
+  background: var(--accent);
+}
+
+.tutorial-skip {
+  position: absolute;
+  inset-block-start: 20px;
+  inset-inline-end: 24px;
+}
