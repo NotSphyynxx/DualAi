@@ -4,7 +4,12 @@ import type { Project } from '../../../shared/ipc';
 
 type State = { status: 'loading' | 'error' } | { status: 'ready'; projects: Project[] };
 
-export function ProjectsScreen() {
+interface Props {
+  onOpen: (project: Project) => void;
+  onNew: () => void;
+}
+
+export function ProjectsScreen({ onOpen, onNew }: Props) {
   const { t } = useTranslation();
   const [state, setState] = useState<State>({ status: 'loading' });
 
@@ -15,25 +20,32 @@ export function ProjectsScreen() {
     );
   }, []);
 
+  const isEmpty = state.status === 'ready' && state.projects.length === 0;
   return (
-    <main className="projects">
+    <>
       <h1>{t('projects.title')}</h1>
       {state.status === 'loading' && <p>{t('projects.loading')}</p>}
       {state.status === 'error' && <p role="alert">{t('projects.error')}</p>}
-      {state.status === 'ready' && state.projects.length === 0 && (
+      {isEmpty && (
         <div className="empty">
           <p>{t('projects.empty')}</p>
           <p className="hint">{t('projects.emptyHint')}</p>
         </div>
       )}
-      {/* TODO(session: video pipeline): create and open projects. */}
-      {state.status === 'ready' && state.projects.length > 0 && (
-        <ul>
+      <button type="button" className={isEmpty ? 'primary glow' : 'primary'} onClick={onNew}>
+        {t('projects.new')}
+      </button>
+      {state.status === 'ready' && (
+        <ul className="project-list">
           {state.projects.map((project) => (
-            <li key={project.id}>{project.name}</li>
+            <li key={project.id}>
+              <button type="button" onClick={() => onOpen(project)}>
+                {project.name}
+              </button>
+            </li>
           ))}
         </ul>
       )}
-    </main>
+    </>
   );
 }

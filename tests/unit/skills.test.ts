@@ -1,25 +1,69 @@
 import { describe, expect, it } from 'vitest';
 import { parseSkillOutput, renderPrompt } from '../../src/main/skills/Skill';
-import { productHooksSkill } from '../../src/main/skills/productHooks';
+import { adPlanSkill } from '../../src/main/skills/adPlan';
+import { editPlanSkill } from '../../src/main/skills/editPlan';
+
+const shot = { durationSeconds: 6, description: 'Le sac', geminiPrompt: 'A bag' };
+const plan = { hook: 'شوف', script: 'نص', shots: [shot, shot] };
+const cut = { shot: 2, start: 0, end: 2, motion: 'zoom-in', transition: 'fade', caption: ' سلام ' };
 
 describe('renderPrompt', () => {
   it('fills every placeholder, literally', () => {
-    const prompt = renderPrompt(productHooksSkill, { product: 'Sac $& cuir', audience: 'Casa' });
+    const prompt = renderPrompt(adPlanSkill, { product: 'Sac $& cuir', description: '{{x}}' });
     expect(prompt).toContain('Product: Sac $& cuir');
-    expect(prompt).not.toContain('{{');
+    expect(prompt).toContain('What the owner wants: {{x}}');
   });
 
   it('refuses a missing variable', () => {
-    expect(() => renderPrompt(productHooksSkill, { product: 'Sac' })).toThrow('"audience"');
+    expect(() => renderPrompt(adPlanSkill, { product: 'Sac' })).toThrow('"description"');
   });
 });
 
-describe('parseSkillOutput', () => {
-  it('validates, trims and removes duplicates', () => {
-    expect(parseSkillOutput(productHooksSkill, '{"hooks":[" a ","a","b"]}')).toEqual(['a', 'b']);
+describe('ad plan', () => {
+  it('numbers the shots', () => {
+    const { shots } = parseSkillOutput(adPlanSkill, JSON.stringify(plan));
+    expect(shots.map(({ id }) => id)).toEqual(['shot-1', 'shot-2']);
   });
 
-  it.each(['{"hooks":[]}', '{"hooks":[1]}', 'not json'])('rejects %s', (answer) => {
-    expect(() => parseSkillOutput(productHooksSkill, answer)).toThrow();
+  it.each([
+    [
+      'a code block with text around it',
+      (json: string) => `Voici :\n\`\`\`json\n${json}\n\`\`\`\nOK`,
+    ],
+    ['non-breaking spaces', (json: string) => json.replaceAll('\n', '\n ')],
+  ])('accepts %s', (_name, wrap) => {
+    const answer = wrap(JSON.stringify(plan, null, 1));
+    expect(parseSkillOutput(adPlanSkill, answer).hook).toBe('شوف');
+  });
+
+  it.each(['', 'no json', '{"hook": "a"', JSON.stringify({ ...plan, shots: [] })])(
+    'rejects %j',
+    (answer) => {
+      expect(() => parseSkillOutput(adPlanSkill, answer)).toThrow();
+    },
+  );
+});
+
+describe('edit plan', () => {
+  const parse = (...cuts: object[]) => parseSkillOutput(editPlanSkill, JSON.stringify({ cuts }));
+
+  it('points cuts at shots and trims captions', () => {
+    expect(parse(cut)).toEqual([
+      {
+        shotId: 'shot-2',
+        start: 0,
+        end: 2,
+        motion: 'zoom-in',
+        transition: 'fade',
+        caption: 'سلام',
+      },
+    ]);
+  });
+
+  it('falls back on unknown effects but not on broken timing', () => {
+    expect(parse({ ...cut, motion: 'spin', transition: 'star' })).toMatchObject([
+      { motion: 'none', transition: 'cut' },
+    ]);
+    expect(() => parse({ ...cut, start: 3 })).toThrow();
   });
 });

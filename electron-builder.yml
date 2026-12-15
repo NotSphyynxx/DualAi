@@ -6,6 +6,11 @@ files:
   - out/**
   - package.json
 asar: true
+beforePack: scripts/fetch-ffmpeg.cjs
+extraResources:
+  # ${os} is the target (win, linux, mac); ${platform} would be the machine doing the build.
+  - from: vendor/ffmpeg/${os}-${arch}
+    to: ffmpeg
 # No publish target: auto-update comes in a later session.
 publish: null
 win:

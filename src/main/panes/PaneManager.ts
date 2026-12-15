@@ -1,4 +1,4 @@
-import { WebContentsView, session, type BrowserWindow } from 'electron';
+import { WebContentsView, session, type BrowserWindow, type Session } from 'electron';
 import { PROVIDER_IDS, type PaneLayout, type ProviderId } from '../../shared/ipc';
 import { guardPane, hardenSession } from '../guards';
 import { SECURE_WEB_PREFERENCES, toChromeUserAgent } from '../security';
@@ -16,6 +16,7 @@ export class PaneManager {
   constructor(
     private readonly window: BrowserWindow,
     configs: Record<ProviderId, PaneConfig>,
+    private readonly onSession: (session: Session) => void,
     initialLayout: PaneLayout = 'split',
   ) {
     this.layout = initialLayout;
@@ -41,6 +42,7 @@ export class PaneManager {
     const paneSession = session.fromPartition(partition);
     paneSession.setUserAgent(toChromeUserAgent(paneSession.getUserAgent()));
     hardenSession(paneSession);
+    this.onSession(paneSession);
 
     // SECURITY: never add a preload here. Panes show third-party sites and must not reach IPC.
     const view = new WebContentsView({

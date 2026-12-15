@@ -55,7 +55,7 @@ Run lint, typecheck, test and e2e before pushing. e2e uses local pages, so it ne
 
 **Add a skill**
 
-1. Copy `src/main/skills/productHooks.ts`; set `id`, `promptTemplate` (`{{placeholders}}`),
+1. Copy `src/main/skills/adPlan.ts`; set `id`, `promptTemplate` (`{{placeholders}}`),
    `outputSchema` and `postProcess`.
 2. Test it with `renderPrompt` and `parseSkillOutput`, as in `tests/unit/skills.test.ts`.
 
@@ -69,16 +69,37 @@ Run lint, typecheck, test and e2e before pushing. e2e uses local pages, so it ne
 **Add a language**: add `locales/<code>.json` and register it in `i18n/index.ts`. Text direction
 follows automatically; swapping the split panes for RTL is a TODO in `panes/layout.ts`.
 
+## The ad workflow (guided handoff)
+
+The user carries messages between the AIs; the app prepares them and does the rest. **The app never
+types into, clicks in or reads the AI pages.** That was a deliberate choice, to protect users'
+accounts: automating claude.ai or gemini.google.com may break their consumer terms. Don't add
+automation without asking the owner.
+
+1. **Brief**: product name, wishes and photo (`BriefScreen`).
+2. **Plan**: the user drags the photo and prompt into Claude, then pastes back its JSON (`skills/adPlan.ts`).
+3. **Clips**: one prompt per shot goes to Gemini. A video downloaded in a pane is caught by
+   `DownloadCapture` and fills the first shot without a clip.
+4. **Edit**: Claude gets a still of each clip and returns cuts, motions and captions (`skills/editPlan.ts`).
+5. **Render**: `studio/render.ts` builds one ffmpeg command. Captions are PNGs drawn by the UI
+   (`renderer/src/studio/captions.ts`), because the browser shapes Arabic script correctly.
+
+The step shown is derived from the project's data (`currentStep` in `StudioScreen.tsx`), not stored.
+Dragging files uses `webContents.startDrag`; dragging text is plain HTML drag and drop.
+
+The glow (`.glow`) marks what to do next, and the tutorial teaches users to follow it. Keep it on the
+next action only. Tutorial slides are in `renderer/src/tutorial/`; change them when a step changes.
+
+**ffmpeg** comes from `ffmpeg-static`. `scripts/fetch-ffmpeg.cjs` downloads the right binary for each
+packaged platform. It is a GPL build: review its obligations before distributing the app.
+
 ## Status
 
-Done (session 1): window, panes, layouts, persistent sessions, UI shell, project storage, CI, packaging.
+Done: window, panes, persistent sessions, CI, packaging, guided workflow, drag and drop, tutorial,
+ffmpeg render.
 
-Stubs, not connected to the UI: router, providers, skills, secrets. `selectors.json` holds `null`
-until someone checks the live pages.
+Stubs, not connected to the UI: router, web providers, secrets. They are only needed if the handoff is
+automated (through the official APIs, for example) or Seedance is added.
 
-Later sessions (`grep -rn "TODO(" src`): "Ask both" and reading answers, chat drawer, video
-pipeline, ffmpeg render, timeline, Seedance, voice notes, auto-update, app icons, code signing.
-
-**Check before building "Ask both":** automating claude.ai and gemini.google.com may break their
-consumer terms and put users' accounts at risk. `AIProvider` hides how a provider is reached, so an
-API-based one can replace the web one.
+Later sessions (`grep -rn "TODO(" src`): timeline UI, music, voice notes and voice-over, chat drawer,
+Seedance, auto-update, app icons, code signing.

@@ -4,13 +4,116 @@
     "claude": "Claude",
     "split": "Les deux",
     "gemini": "Gemini",
-    "hidden": "Masquer"
+    "hidden": "Masquer",
+    "help": "Comment ça marche ?"
   },
   "projects": {
     "title": "Projets",
     "loading": "Chargement…",
     "empty": "Aucun projet pour le moment",
-    "emptyHint": "Vos vidéos publicitaires apparaîtront ici.",
-    "error": "Impossible de charger vos projets. Redémarrez l’application."
+    "emptyHint": "Créez votre première vidéo publicitaire.",
+    "error": "Impossible de charger vos projets. Redémarrez l’application.",
+    "new": "Nouvelle vidéo",
+    "back": "Tous les projets"
+  },
+  "brief": {
+    "title": "Nouvelle vidéo",
+    "name": "Nom du produit",
+    "namePlaceholder": "Sac en cuir fait main",
+    "description": "Que voulez-vous montrer ?",
+    "descriptionPlaceholder": "Pour qui, le prix, la livraison, l’ambiance…",
+    "photo": "Photo du produit",
+    "photoDrop": "Déposez la photo ici, ou cliquez pour la choisir",
+    "create": "Commencer",
+    "cancel": "Annuler",
+    "error": "La vidéo n’a pas pu être créée. Réessayez."
+  },
+  "studio": {
+    "steps": {
+      "plan": "Claude écrit la pub",
+      "clips": "Gemini filme",
+      "edit": "Claude fait le montage",
+      "render": "Votre vidéo"
+    },
+    "dragPhoto": "Glissez la photo dans Claude",
+    "dragPhotoGemini": "Glissez la photo dans Gemini",
+    "dragStills": "Glissez ces images dans Claude",
+    "dragMessage": "Glissez ce message dans Claude, puis envoyez",
+    "dragMessageGemini": "Glissez ce message dans Gemini, puis envoyez",
+    "planMessage": "Message : écris ma pub",
+    "editMessage": "Message : fais le montage",
+    "clipMessage": "Message : filme ce clip",
+    "photoChip": "Photo du produit",
+    "stillsChip": "Images des clips",
+    "copy": "Copier",
+    "copied": "Copié",
+    "pasteAnswer": "Copiez la réponse de Claude et collez-la ici",
+    "pastePlaceholder": "Collez la réponse ici",
+    "submit": "Valider la réponse",
+    "badAnswer": "Cette réponse est incomplète. Attendez que Claude ait fini, puis copiez toute sa réponse.",
+    "error": "Une erreur est survenue. Réessayez.",
+    "shot": "Clip {{number}} sur {{total}}",
+    "downloadClip": "Téléchargez la vidéo dans Gemini : elle arrive ici toute seule",
+    "dropClip": "Ou déposez la vidéo ici",
+    "redo": "Refaire",
+    "preparing": "Préparation des images…",
+    "editReady": "Le montage est prêt : {{count}} coupes.",
+    "render": "Créer la vidéo",
+    "rendering": "Création en cours, cela peut prendre quelques minutes…",
+    "renderError": "La vidéo n’a pas pu être créée. Réessayez, ou refaites le montage.",
+    "renderAgain": "Créer à nouveau",
+    "show": "Ouvrir le dossier"
+  },
+  "tutorial": {
+    "label": "Tutoriel",
+    "next": "Suivant",
+    "previous": "Retour",
+    "skip": "Passer",
+    "start": "C’est parti !",
+    "progress": "Étape {{current}} sur {{total}}",
+    "you": "Vous",
+    "app": "Vos étapes",
+    "video": "Vidéo",
+    "connect": "Connexion",
+    "tokens": {
+      "brief": "Mon idée",
+      "message": "Message",
+      "answer": "Réponse",
+      "clip": "Clip"
+    },
+    "slides": {
+      "welcome": {
+        "title": "Votre équipe de tournage",
+        "text": "Claude écrit et monte. Gemini filme. Vous, vous passez les messages de l’un à l’autre."
+      },
+      "connect": {
+        "title": "Connectez-vous une seule fois",
+        "text": "Ouvrez votre compte Claude et votre compte Gemini. L’application s’en souvient."
+      },
+      "brief": {
+        "title": "Dites ce que vous vendez",
+        "text": "Écrivez votre idée et ajoutez une photo du produit."
+      },
+      "toClaude": {
+        "title": "Glissez le message dans Claude",
+        "text": "Attrapez la carte, lâchez-la dans la zone de texte de Claude, puis envoyez."
+      },
+      "fromClaude": {
+        "title": "Rapportez sa réponse",
+        "text": "Copiez la réponse de Claude et collez-la dans vos étapes."
+      },
+      "toGemini": {
+        "title": "Gemini filme chaque clip",
+        "text": "Glissez la photo et le message dans Gemini, puis envoyez."
+      },
+      "fromGemini": {
+        "title": "Téléchargez, c’est tout",
+        "text": "Cliquez sur Télécharger dans Gemini. Le clip se range tout seul au bon endroit."
+      },
+      "final": {
+        "title": "Votre pub est prête",
+        "text": "Claude prépare le montage, l’application crée la vidéo. Suivez toujours les cartes qui brillent !"
+      }
+    }
   }
 }
