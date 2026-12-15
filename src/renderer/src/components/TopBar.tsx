@@ -1,15 +1,14 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PANE_LAYOUTS, type PaneLayout } from '../../../shared/ipc';
 
-export function TopBar() {
+interface Props {
+  layout: PaneLayout | null;
+  onLayout: (layout: PaneLayout) => void;
+  onHelp: () => void;
+}
+
+export function TopBar({ layout: active, onLayout, onHelp }: Props) {
   const { t } = useTranslation();
-  const [active, setActive] = useState<PaneLayout | null>(null);
-
-  useEffect(() => {
-    void window.api.getLayout().then(setActive);
-  }, []);
-
   return (
     <header className="top-bar">
       <div className="switcher" role="group" aria-label={t('topBar.label')}>
@@ -18,12 +17,15 @@ export function TopBar() {
             key={layout}
             type="button"
             aria-pressed={layout === active}
-            onClick={() => void window.api.setLayout(layout).then(setActive)}
+            onClick={() => onLayout(layout)}
           >
             {t(`topBar.${layout}`)}
           </button>
         ))}
       </div>
+      <button type="button" className="quiet help" onClick={onHelp}>
+        {t('topBar.help')}
+      </button>
     </header>
   );
 }
