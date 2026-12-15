@@ -21,10 +21,19 @@ export function renderPrompt(
   });
 }
 
-/** Validates an AI's JSON answer, then runs the skill's cleanup. */
+/** Finds the JSON object in a pasted answer, ignoring code fences and text around it. */
+function extractJson(answer: string): unknown {
+  const start = answer.indexOf('{');
+  const end = answer.lastIndexOf('}');
+  if (start === -1 || end < start) throw new SyntaxError('No JSON object in the answer');
+  // Pages may turn the spaces of copied text into non-breaking ones, which JSON rejects.
+  return JSON.parse(answer.slice(start, end + 1).replaceAll(' ', ' '));
+}
+
+/** Validates an AI's answer, then runs the skill's cleanup. */
 export function parseSkillOutput<TSchema extends z.ZodType, TResult>(
   skill: Skill<TSchema, TResult>,
-  json: string,
+  answer: string,
 ): TResult {
-  return skill.postProcess(skill.outputSchema.parse(JSON.parse(json)));
+  return skill.postProcess(skill.outputSchema.parse(extractJson(answer)));
 }

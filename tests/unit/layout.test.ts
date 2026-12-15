@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { computePaneBounds } from '../../src/main/panes/layout';
-import { TOP_BAR_HEIGHT } from '../../src/shared/ipc';
+import { PANEL_WIDTH, TOP_BAR_HEIGHT } from '../../src/shared/ipc';
 
-const window = { width: 1001, height: 700 };
+const window = { width: PANEL_WIDTH + 1001, height: 700 };
 const height = 700 - TOP_BAR_HEIGHT;
-const full = { x: 0, y: TOP_BAR_HEIGHT, width: 1001, height };
+const full = { x: PANEL_WIDTH, y: TOP_BAR_HEIGHT, width: 1001, height };
 
 describe('computePaneBounds', () => {
-  it('gives a single pane the whole area under the top bar', () => {
+  it('gives a single pane the whole area beside the panel', () => {
     expect(computePaneBounds('claude', window)).toEqual({ claude: full, gemini: null });
     expect(computePaneBounds('gemini', window)).toEqual({ claude: null, gemini: full });
   });
@@ -15,7 +15,7 @@ describe('computePaneBounds', () => {
   it('splits an odd width without a gap or overlap', () => {
     expect(computePaneBounds('split', window)).toEqual({
       claude: { ...full, width: 500 },
-      gemini: { ...full, x: 500, width: 501 },
+      gemini: { ...full, x: PANEL_WIDTH + 500, width: 501 },
     });
   });
 
@@ -23,7 +23,10 @@ describe('computePaneBounds', () => {
     expect(computePaneBounds('hidden', window)).toEqual({ claude: null, gemini: null });
   });
 
-  it('never returns a negative height', () => {
-    expect(computePaneBounds('claude', { width: 100, height: 10 }).claude?.height).toBe(0);
+  it('never returns a negative size', () => {
+    expect(computePaneBounds('claude', { width: 100, height: 10 }).claude).toMatchObject({
+      width: 0,
+      height: 0,
+    });
   });
 });
