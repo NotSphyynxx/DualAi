@@ -1,50 +1,40 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { SettingsStore, templatesSchema } from '../../src/main/storage/SettingsStore';
-import { TEMPLATE_IDS, checkTemplate } from '../../src/shared/templates';
+import { beforeEach, expect, it, vi } from 'vitest';
+import {
+  DEFAULT_TEMPLATES,
+  SettingsStore,
+  templatesSchema,
+} from '../../src/core/storage/SettingsStore';
+import { TEMPLATE_IDS, checkTemplate } from '../../src/core/templates';
 
-let folder: string;
-let file: string;
+let saved: string | null;
 let store: SettingsStore;
 
-beforeEach(async () => {
-  folder = await mkdtemp(path.join(tmpdir(), 'dual-ai-settings-'));
-  file = path.join(folder, 'settings.json');
-  store = new SettingsStore(file);
-});
-afterEach(async () => {
-  vi.restoreAllMocks();
-  await rm(folder, { recursive: true, force: true });
+beforeEach(() => {
+  saved = null;
+  store = new SettingsStore({ getItem: () => saved, setItem: (_key, value) => (saved = value) });
 });
 
-it('starts with valid default templates', async () => {
-  const { templates, defaults } = await store.getTemplates();
-  expect(templates).toEqual(defaults);
+it('starts with valid default templates', () => {
+  expect(store.getTemplates()).toEqual(DEFAULT_TEMPLATES);
   for (const id of TEMPLATE_IDS) {
-    expect(checkTemplate(id, defaults[id])).toEqual({ missing: [], unknown: [] });
+    expect(checkTemplate(id, DEFAULT_TEMPLATES[id])).toEqual({ missing: [], unknown: [] });
   }
 });
 
-it('saves only what was changed', async () => {
-  const { defaults } = await store.getTemplates();
+it('saves only what was changed', () => {
   const clip = '{{prompt}} Style : luxe.';
-  expect((await store.saveTemplates({ ...defaults, clip })).templates.clip).toBe(clip);
-  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ templates: { clip } });
+  expect(store.saveTemplates({ ...DEFAULT_TEMPLATES, clip }).clip).toBe(clip);
+  expect(JSON.parse(saved ?? '')).toEqual({ clip });
 });
 
-it('falls back to the defaults when the file is damaged', async () => {
+it('falls back to the defaults when the settings are damaged', () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  await writeFile(file, '{"templates":{"clip":"no variable"}}');
-  const { templates, defaults } = await store.getTemplates();
-  expect(templates).toEqual(defaults);
+  saved = '{"clip":"no variable"}';
+  expect(store.getTemplates()).toEqual(DEFAULT_TEMPLATES);
 });
 
-it('refuses a template that would lose the brief or use an unknown variable', async () => {
-  const { defaults } = await store.getTemplates();
-  expect(templatesSchema.safeParse(defaults).success).toBe(true);
+it('refuses a template that would lose the brief or use an unknown variable', () => {
   for (const plan of ['{{product}}', '{{product}} {{description}} {{prix}}']) {
-    expect(templatesSchema.safeParse({ ...defaults, plan }).success).toBe(false);
+    expect(templatesSchema.safeParse({ ...DEFAULT_TEMPLATES, plan }).success).toBe(false);
   }
 });

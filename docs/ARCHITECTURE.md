@@ -2,46 +2,29 @@
 
 ```mermaid
 flowchart LR
-  subgraph app["Dual AI Studio"]
-    subgraph renderer["Renderer: React UI (sandboxed)"]
-      UI["Projects, brief, steps, settings, tutorial"]
+  subgraph Chrome["One Chrome window"]
+    subgraph Tabs["Tabs, with the user's own accounts"]
+      claude["claude.ai"]
+      gemini["gemini.google.com"]
     end
-    subgraph preload["Preload"]
-      API["window.api (typed allowlist)"]
-    end
-    subgraph main["Main process"]
-      IPC["ipc.ts: sender check + zod"]
-      AL["AssistantLauncher"]
-      ST["StudioService"]
-      S["Skills: prompts + answer checks"]
-      DW["DownloadsWatcher"]
-      PS["ProjectStore + SettingsStore"]
+    subgraph Panel["Dual AI side panel"]
+      ui["React UI<br/>src/panel"]
+      browser["src/browser<br/>tabs, message box, downloads"]
+      studio["StudioService<br/>src/core"]
+      video["Video renderer<br/>WebCodecs"]
+      db[("IndexedDB<br/>projects and files")]
     end
   end
-  subgraph chrome["User's Chrome, one profile each"]
-    C["claude.ai"]
-    G["gemini.google.com"]
-  end
-  Disk[("userData")]
-  DL[("Downloads folder")]
-  FF["ffmpeg"]
-
-  UI --> API --> IPC
-  IPC --> AL -- "opens, nothing else" --> C & G
-  IPC --> ST --> PS --> Disk
-  ST --> S
-  ST --> FF
-  G -- "user downloads a clip" --> DL --> DW --> ST
-  UI == "user drags files and messages" ==> C & G
-  C == "user pastes the answer" ==> UI
+  ui --> studio
+  ui --> browser
+  studio --> video
+  studio <--> db
+  browser -- "prepares a message" --> claude
+  browser -- "prepares a message" --> gemini
+  claude -- "user copies the answer" --> ui
+  gemini -- "user downloads the clip" --> browser
 ```
 
-Thick lines are done by the user, by hand.
-
-- **Main** owns everything with privileges: the window, starting the browser, disk and ffmpeg.
-- **The window has two modes** (`windowMode.ts`): wide, and docked as a narrow column that stays on top
-  beside the assistant.
-- **Renderer** is served from `app://ui` in builds, with the CSP as a response header, and from
-  Vite in development.
-- **Projects** are stored as `<userData>/projects/<uuid>/project.json`, with their media files
-  alongside. Edited prompt templates are in `<userData>/settings.json`.
+- There is no server. Projects, photos and videos stay on the user's computer.
+- The background worker only makes the toolbar button open the panel.
+- `src/core` has no Chrome extension calls, so most of it runs in unit tests.

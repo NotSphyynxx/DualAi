@@ -1,0 +1,299 @@
+.scene {
+  position: relative;
+  inline-size: min(760px, 86vw);
+  block-size: min(360px, 46vh);
+  display: flex;
+  gap: 12px;
+  /* A drawing, not layout: it reads the same in every language. */
+  direction: ltr;
+}
+
+/* Who does what */
+.team {
+  align-items: center;
+  justify-content: space-between;
+}
+.actor {
+  flex: 1;
+  padding-block: 34px;
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  animation: take-turn 4s infinite;
+}
+.actor.claude {
+  animation-delay: 1s;
+}
+.actor.gemini {
+  animation-delay: 2s;
+}
+.actor.video {
+  animation-delay: 3s;
+}
+@keyframes take-turn {
+  0%,
+  25%,
+  100% {
+    transform: none;
+    background: var(--surface);
+    color: var(--text);
+  }
+  10% {
+    transform: translateY(-12px) scale(1.06);
+    background: var(--accent);
+    color: var(--background);
+  }
+}
+
+/* The app, drawn small: the panel takes 28% on the right, each tab 36% */
+.mock-app,
+.mock-pane {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.mock-app {
+  order: 1;
+  flex: 28;
+}
+.mock-pane {
+  flex: 36;
+  justify-content: space-between;
+  background: #f4f1ec;
+  color: #24262b;
+}
+.mock-pane.gemini {
+  background: #e9effa;
+}
+.mock-step {
+  block-size: 34px;
+  border-radius: 8px;
+  background: #363941;
+}
+.mock-input {
+  block-size: 46px;
+  border-radius: 10px;
+  background: #fff;
+  border: 2px solid #c9ccd3;
+}
+.mock-connect {
+  margin-block: auto;
+  align-self: center;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: #24262b;
+  color: #fff;
+  font-weight: 600;
+  animation: press 1.8s infinite;
+}
+.gemini .mock-connect {
+  animation-delay: 0.9s;
+}
+@keyframes press {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: scale(1.14);
+  }
+}
+
+/* The hand carrying something */
+.carried {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  /* Written out: the minifier turns a nameless `animation` shorthand into `none`. */
+  animation-duration: 3.2s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.token {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 40%);
+}
+.hand {
+  position: absolute;
+  left: 12px;
+  top: 6px;
+  fill: #fff;
+  stroke: #16171a;
+  stroke-width: 1.5;
+}
+.into-app {
+  animation-name: into-app;
+}
+.app-claude {
+  animation-name: app-claude;
+}
+.claude-app {
+  animation-name: claude-app;
+}
+.app-gemini {
+  animation-name: app-gemini;
+}
+.gemini-app {
+  animation-name: gemini-app;
+}
+/* Percentages are of the whole drawing, because .carried is as large as the scene. */
+@keyframes into-app {
+  0% {
+    transform: translate(50%, 104%);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(50%, 96%);
+    opacity: 1;
+  }
+  60%,
+  90% {
+    transform: translate(86%, 45%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(86%, 45%);
+    opacity: 0;
+  }
+}
+@keyframes app-claude {
+  0% {
+    transform: translate(86%, 34%);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(86%, 34%);
+    opacity: 1;
+  }
+  60%,
+  90% {
+    transform: translate(18%, 88%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(18%, 88%);
+    opacity: 0;
+  }
+}
+@keyframes claude-app {
+  0% {
+    transform: translate(18%, 45%);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(18%, 45%);
+    opacity: 1;
+  }
+  60%,
+  90% {
+    transform: translate(86%, 45%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(86%, 45%);
+    opacity: 0;
+  }
+}
+@keyframes app-gemini {
+  0% {
+    transform: translate(86%, 45%);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(86%, 45%);
+    opacity: 1;
+  }
+  60%,
+  90% {
+    transform: translate(54%, 88%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(54%, 88%);
+    opacity: 0;
+  }
+}
+@keyframes gemini-app {
+  0% {
+    transform: translate(54%, 45%);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(54%, 45%);
+    opacity: 1;
+  }
+  60%,
+  90% {
+    transform: translate(86%, 56%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(86%, 56%);
+    opacity: 0;
+  }
+}
+
+/* The finished video */
+.phone-scene {
+  justify-content: center;
+}
+.phone {
+  block-size: 100%;
+  aspect-ratio: 9 / 16;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 6px solid #3a3d45;
+  border-radius: 26px;
+  background: var(--accent);
+  animation: arrive 0.7s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.play {
+  border-block: 24px solid transparent;
+  border-left: 40px solid var(--background);
+  translate: 6px 0;
+}
+@keyframes arrive {
+  from {
+    transform: scale(0.5) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+/* No motion: show the carried card at its destination instead. */
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .carried {
+    animation: none;
+  }
+  .into-app,
+  .claude-app,
+  .gemini-app {
+    transform: translate(86%, 45%);
+  }
+  .app-claude {
+    transform: translate(18%, 88%);
+  }
+  .app-gemini {
+    transform: translate(54%, 88%);
+  }
+}

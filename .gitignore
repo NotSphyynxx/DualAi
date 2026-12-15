@@ -1,14 +1,13 @@
 node_modules/
-out/
 dist/
 release/
 coverage/
 test-results/
 playwright-report/
+*.zip
 *.tsbuildinfo
 *.log
 .DS_Store
 .env
 .env.*
 .claude/settings.local.json
-vendor/

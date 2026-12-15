@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fillTemplate, parseSkillOutput, renderPrompt } from '../../src/main/skills/Skill';
-import { adPlanSkill } from '../../src/main/skills/adPlan';
-import { editPlanSkill } from '../../src/main/skills/editPlan';
+import { fillTemplate, parseSkillOutput, renderPrompt } from '../../src/core/skills/Skill';
+import { adPlanSkill } from '../../src/core/skills/adPlan';
+import { editPlanSkill } from '../../src/core/skills/editPlan';
 
 const shot = { durationSeconds: 6, description: 'Le sac', geminiPrompt: 'A bag' };
 const plan = { hook: 'شوف', script: 'نص', shots: [shot, shot] };

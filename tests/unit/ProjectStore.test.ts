@@ -1,75 +1,108 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProjectStore } from '../../src/main/storage/ProjectStore';
+import { IDBFactory } from 'fake-indexeddb';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { StudioService } from '../../src/core/StudioService';
+import { ProjectStore } from '../../src/core/storage/ProjectStore';
+import { DEFAULT_TEMPLATES } from '../../src/core/storage/SettingsStore';
+import { openDatabase, request, transaction } from '../../src/core/storage/database';
 
-let root: string;
+let database: Promise<IDBDatabase>;
 let store: ProjectStore;
+let studio: StudioService;
 
-beforeEach(async () => {
-  root = await mkdtemp(path.join(tmpdir(), 'dual-ai-store-'));
-  store = new ProjectStore(path.join(root, 'projects'));
-});
+const countMedia = async () =>
+  transaction(await database, 'readonly', ({ media }) => request(media.count()));
+const file = (name: string) => ({ name, blob: new Blob([name]) });
 
-afterEach(async () => {
-  vi.restoreAllMocks();
-  await rm(root, { recursive: true, force: true });
+beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  database = openDatabase();
+  store = new ProjectStore(database);
+  studio = new StudioService(
+    store,
+    { probe: () => Promise.resolve(4), renderVideo: () => Promise.resolve(new Blob(['final'])) },
+    () => DEFAULT_TEMPLATES,
+  );
 });
 
 describe('ProjectStore', () => {
-  it('starts empty', async () => {
-    expect(await store.list()).toEqual([]);
-  });
-
   it('creates, reads, updates and removes', async () => {
-    const project = await store.create('  Sac en cuir ');
+    expect(await store.list()).toEqual([]);
+    const project = await store.create('  Sac en cuir ', 'Cuir');
     expect(project.name).toBe('Sac en cuir');
     expect(await store.get(project.id)).toEqual(project);
-
-    expect((await store.update(project.id, () => ({ name: 'قفطان' }))).name).toBe('قفطان');
+    await store.update(project.id, () => ({ name: 'قفطان' }));
     expect(await store.list()).toMatchObject([{ id: project.id, name: 'قفطان' }]);
-    expect(await readdir(path.join(root, 'projects', project.id))).toEqual(['project.json']);
-
     await store.remove(project.id);
     expect(await store.list()).toEqual([]);
   });
 
-  it('skips a corrupted project without hiding the others', async () => {
+  it('skips a damaged project without hiding the others', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const good = await store.create('ok');
-    const bad = path.join(root, 'projects', '3f0e8a52-6f0b-4d0c-9a53-0f5f3c1b2a77');
-    await mkdir(bad);
-    await writeFile(path.join(bad, 'project.json'), '{"version":');
+    const good = await store.create('ok', '');
+    await transaction(await database, 'readwrite', ({ projects }) =>
+      request(projects.put({ version: 1 }, 'bad')),
+    );
     expect(await store.list()).toEqual([good]);
   });
 
-  it('rejects ids that are not UUIDs, so paths cannot escape', async () => {
-    await expect(store.get('../../etc')).rejects.toThrow();
-    await expect(store.remove('..')).rejects.toThrow();
-  });
-
   it('applies simultaneous updates one after the other', async () => {
-    const { id } = await store.create('Sac');
+    const { id } = await store.create('Sac', '');
     const append = (text: string) =>
       store.update(id, (project) => ({ description: project.description + text }));
     await Promise.all([append('a'), append('b'), append('c')]);
     expect((await store.get(id)).description).toBe('abc');
   });
 
-  it('opens files written before media existed, and refuses paths in media', async () => {
-    const { id, name, createdAt, updatedAt } = await store.create('Sac');
-    const file = path.join(store.folder(id), 'project.json');
-    const old = { version: 1, id, name, createdAt, updatedAt };
-    await writeFile(file, JSON.stringify(old));
-    expect(await store.get(id)).toMatchObject({ media: [], plan: null, edit: null });
+  it('saves nothing when a change is invalid', async () => {
+    const { id } = await store.create('Sac', '');
+    const added = { id: crypto.randomUUID(), blob: new Blob(['x']) };
+    await expect(store.update(id, () => ({ name: ' ' }), added)).rejects.toThrow();
+    expect((await store.get(id)).name).toBe('Sac');
+    expect(await countMedia()).toBe(0);
+  });
+});
 
-    const media = [{ id, kind: 'image', name: 'x', file: '../../secret.png' }];
-    await writeFile(file, JSON.stringify({ ...old, media }));
-    await expect(store.get(id)).rejects.toThrow();
+describe('StudioService', () => {
+  const shot = { durationSeconds: 4, description: 'Sac', geminiPrompt: 'A bag' };
+  const plan = JSON.stringify({ hook: 'شوف', script: 'نص', shots: [shot, shot] });
+
+  it('goes from a brief to a video, and leaves no unused file', async () => {
+    const { id } = await store.create('Sac', 'Cuir');
+    await studio.addMedia(id, file('photo.png'), 'photo');
+    expect((await studio.submitAnswer(id, 'plan', plan)).ok).toBe(true);
+
+    await studio.addClipToNextShot(id, file('one.mp4'));
+    let project = await studio.addClipToNextShot(id, file('two.mp4'));
+    expect(Object.keys(project.clips)).toEqual(['shot-1', 'shot-2']);
+    await expect(studio.addClipToNextShot(id, file('three.mp4'))).rejects.toThrow();
+
+    project = await studio.clearClip(id, 'shot-1');
+    expect(Object.keys(project.clips)).toEqual(['shot-2']);
+    await studio.addClipToNextShot(id, file('one-again.mp4'));
+
+    // 1 to 9 s in a 4 s clip
+    const cut = { shot: 1, start: 1, end: 9, motion: 'spin', caption: 'سلام' };
+    const result = await studio.submitAnswer(id, 'edit', JSON.stringify({ cuts: [cut] }));
+    expect(result).toMatchObject({ project: { edit: [{ start: 1, end: 4, motion: 'none' }] } });
+
+    await studio.addMedia(id, file('a.mp3'), 'music');
+    await studio.addMedia(id, file('b.mp3'), 'music');
+    await studio.render(id, () => undefined);
+    project = await studio.render(id, () => undefined);
+    expect(project.media.map(({ name }) => name).sort()).toEqual(
+      ['Sac.mp4', 'b.mp3', 'one-again.mp4', 'photo.png', 'two.mp4'].sort(),
+    );
+    expect(await countMedia()).toBe(project.media.length);
+
+    await store.remove(id);
+    expect(await countMedia()).toBe(0);
   });
 
-  it('rejects an empty name', async () => {
-    await expect(store.create('  ')).rejects.toThrow();
+  it('refuses our own message copied by mistake, and files of the wrong type', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const project = await store.create('Sac', 'Cuir');
+    const message = await studio.getPrompt(project, 'plan');
+    expect(await studio.submitAnswer(project.id, 'plan', message)).toEqual({ ok: false });
+    await expect(studio.addMedia(project.id, file('a.pdf'), 'photo')).rejects.toThrow();
   });
 });
