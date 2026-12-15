@@ -13,6 +13,7 @@ extraResources:
     to: ffmpeg
 # No publish target: auto-update comes in a later session.
 publish: null
+# To sign the Windows installer, set WIN_CSC_LINK (certificate) and WIN_CSC_KEY_PASSWORD.
 win:
   target:
     - target: nsis
@@ -25,7 +26,9 @@ linux:
     - target: AppImage
       arch: [x64]
   category: AudioVideo
-  # TODO(release): add app icons under build/ before shipping to users.
+toolsets:
+  # Bundles its own runtime; the default one fails on recent Ubuntu, which has no libfuse2.
+  appimage: 1.0.3
 electronFuses:
   runAsNode: false
   enableCookieEncryption: true
