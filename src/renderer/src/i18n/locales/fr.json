@@ -1,0 +1,16 @@
+{
+  "topBar": {
+    "label": "Affichage des assistants",
+    "claude": "Claude",
+    "split": "Les deux",
+    "gemini": "Gemini",
+    "hidden": "Masquer"
+  },
+  "projects": {
+    "title": "Projets",
+    "loading": "Chargement…",
+    "empty": "Aucun projet pour le moment",
+    "emptyHint": "Vos vidéos publicitaires apparaîtront ici.",
+    "error": "Impossible de charger vos projets. Redémarrez l’application."
+  }
+}
